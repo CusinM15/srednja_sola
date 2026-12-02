@@ -34,16 +34,6 @@
   .tabpanel { display:none; }
   .tabpanel.active { display:block; }
 
-  /* kapaciteta per termin */
-  .kap { background:#f0f4ff; border:1px solid #c9d6f5; border-radius:10px; padding:10px 14px; margin:10px 0 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .kap label { font-weight:600; font-size:14px; }
-  .kap input { width:80px; padding:6px 9px; font-size:14px; border:1px solid #bbcf; border-radius:8px; text-align:center; }
-  .kap .btn { padding:6px 12px; }
-  .kap .hint { color:#0a7a34; font-weight:600; font-size:13px; }
-  .kap .kmsg { color:#0a7a34; font-weight:700; font-size:14px; }
-
-  /* opozorilo kapacitete */
-  .cap-warn { margin:8px 0; padding:10px 14px; border-radius:8px; font-weight:700; font-size:14px; background:#fdebe8; color:#c0392b; border:1px solid #e8a09a; display:none; }
 
   table.rp { border-collapse:collapse; width:100%; background:#fff; border:1px solid #e3e6ef; border-radius:8px; }
   table.rp th, table.rp td { border-bottom:1px solid #eef0f6; padding:7px 12px; text-align:left; font-size:14px; }
@@ -101,7 +91,7 @@
   <div class="body">
     <div class="tabs">
       {% for ps in podstrani %}
-      <button type="button" class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}" data-group="{{ ps.group }}" data-cap="{{ kapacitete[ps.group] or 0 }}" data-leg-ss="{{ ps.legenda.ss }}" data-leg-dd="{{ ps.legenda.dd }}" data-leg-mesano="{{ ps.legenda.mesano }}" data-leg-siva="{{ ps.legenda.siva }}">{{ ps.termin }}</button>
+      <button type="button" class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}" data-group="{{ ps.group }}" data-leg-ss="{{ ps.legenda.ss }}" data-leg-dd="{{ ps.legenda.dd }}" data-leg-mesano="{{ ps.legenda.mesano }}" data-leg-siva="{{ ps.legenda.siva }}">{{ ps.termin }}</button>
       {% endfor %}
     </div>
 
@@ -110,16 +100,6 @@
       <div class="tabpanel {% if loop.first %}active{% endif %}" id="p{{ loop.index }}">
         <h2>{{ ps.termin }} — kdo gre v dvorano</h2>
 
-        <!-- KAPACITETA za ta termin (div + fetch, NE nested form) -->
-        <div class="kap" data-group="{{ ps.group }}">
-          <label>Koliko učencev je lahko na dejavnosti?</label>
-          <input type="number" class="cap-input" name="n" min="0" value="{{ kapacitete[ps.group] or 0 }}" data-group="{{ ps.group }}">
-          <button class="btn primary" type="button" onclick="shraniKapaciteto(this)">Shrani</button>
-          <span class="kmsg hidden">✓</span>
-        </div>
-
-        <!-- opozorilo kapacitete -->
-        <div class="cap-warn" data-group="{{ ps.group }}">⚠ Sedaj ste dosegli število vseh, ki so lahko na dejavnostih za ta termin.</div>
 
         {% if ps.seznam|length == 0 %}
           <div class="empty">V tem terminu ni anketirancev z izbiro Dvorana.</div>
@@ -163,7 +143,7 @@
 <script>
   var DATA = [];
   {% for ps in podstrani %}
-    DATA.push({group:"{{ ps.group }}", cap:{{ kapacitete[ps.group] or 0 }}});
+    DATA.push({group:"{{ ps.group }}"});
     {% for it in ps.seznam %}
       DATA.push({oid:{{ it.id }}, group:"{{ ps.group }}", crke:"{{ it.crke }}", barva:"{{ it.barva }}"});
     {% endfor %}
@@ -199,10 +179,6 @@
     document.getElementById('lg-mesano').textContent=me;
     document.getElementById('lg-siva').textContent=si;
 
-    // opozorilo kapacitete za ta termin
-    var cap = parseInt(g.dataset.cap || '0', 10);
-    var warn = panel.querySelector('.cap-warn');
-    if(warn){ warn.style.display = (cap>0 && sejem>=cap) ? 'block' : 'none'; }
   }
 
   function counterIn(radio){ posodobiVse(); }
@@ -221,20 +197,6 @@
     });
   });
 
-  // posodobimo kapaciteto v gumbu tudi ko uporabnik shrani novo vrednost v polje
-  document.querySelectorAll('.kap input.cap-input').forEach(function(inp){
-    inp.addEventListener('change', function(){ var g=inp.dataset.group; var btn=document.querySelector('.tab.active[data-group="'+g+'"]'); if(btn){ btn.dataset.cap=inp.value||'0'; } posodobiVse(); });
-  });
-
-  function shraniKapaciteto(btn){
-    var box=btn.closest('.kap');
-    var g=box.dataset.group;
-    var n=box.querySelector('.cap-input').value||'0';
-    var fd=new FormData(); fd.append('group',g); fd.append('n',n);
-    fetch('/razpored_kapaciteta', {method:'POST', body:fd})
-      .then(function(){ var tb=document.querySelector('.tab.active[data-group="'+g+'"]'); if(tb){tb.dataset.cap=n;} posodobiVse(); var m=box.querySelector('.kmsg'); m.classList.remove('hidden'); setTimeout(()=>m.classList.add('hidden'),1200); })
-      .catch(e=>alert('Napaka: '+e));
-  }
 
   function razporedShrani(){
     var fd = new FormData(document.getElementById('razpored-form'));
