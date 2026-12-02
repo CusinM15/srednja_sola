@@ -191,8 +191,8 @@ def _ucenec_story(odgovor, dodatni_podatki=None):
     delmap = {"t1":"del1","t2":"del2","t3":"del3","t4":"del4","t5":"del5"}
     cell = ParagraphStyle("Cell", parent=body, fontSize=10, leading=13, wordWrap="LTR")
     hcell = ParagraphStyle("HCell", parent=body, fontSize=10, leading=13, fontName=FONT,
-                           textColor=colors.HexColor("#333"))
-    data = [[Paragraph("Term in", hcell), Paragraph("Izbira", hcell)]]
+                           textColor=colors.black)
+    data = [[Paragraph("<b>Termin</b>", hcell), Paragraph("<b>Izbira</b>", hcell)]]
     for tm in TERMIN_MAP:
         g = tm["group"]
         val = odgovor[g]
@@ -211,7 +211,7 @@ def _ucenec_story(odgovor, dodatni_podatki=None):
         data.append([Paragraph(str(tm["termin"]), cell), Paragraph(izb, cell)])
     t = Table(data, colWidths=[40*mm, 135*mm], repeatRows=1)
     t.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eef")),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8ecf2")),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bbb")),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#fafafa")]),
