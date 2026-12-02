@@ -15,7 +15,7 @@ from db import (
     TERMIN_MAP, VALUE_LABEL, GROUP_OPTIONS, GROUP_DVORANA, get_conn,
     init_db as _init_db, vsi_odgovori, poisci_odgovor, posodobi_odgovor,
     imena_za, set_del, izbrisi_vse, odgovori_za_dvorano,
-    odgovori_za_dvorano_full, legenda_po_terminu, kapaciteta, set_meta,
+    odgovori_za_dvorano_full, kapaciteta, set_meta,
     set_kapaciteta, kapacitete_vse,
 )
 from importer import import_data, preberi_json, preberi_xlsx
@@ -125,9 +125,8 @@ def razpored(request: Request):
     podstrani = []
     for tm in TERMIN_MAP:
         g = tm["group"]
-        rows = odgovori_za_dvorano_full(g)
-        leg = legenda_po_terminu(g)
-        podstrani.append({"group": g, "termin": tm["termin"], "seznam": rows, "legenda": leg})
+        podstrani.append({"group": g, "termin": tm["termin"],
+                          "seznam": odgovori_za_dvorano_full(g)})
     return templates.TemplateResponse(request, "razpored.html", {
         "podstrani": podstrani, "TERMIN_MAP": TERMIN_MAP,
         "kapacitete": kapacitete_vse(),
