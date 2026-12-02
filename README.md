@@ -2,15 +2,54 @@
 
 Lokalni FastAPI app za pregled in analizo odgovorov 1KA ankete
 **»Osebni načrt učenca za Karierni sejem 2026«**. Podatke prebira iz izvožene
-1KA ankete, jih uvozi v lokalno SQLite bazo in prikaže:
+1KA ankete (CSV ali Excel), jih uvozi v lokalno SQLite bazo in prikaže:
 
 - **Pregled po terminih** — tabela z vsemi 5 termini in številom anketirancev,
   ki so izbrali posamezno izbiro. Klik na številko odpre popup z imeni tistih,
   ki so izbrali ta termin/izbiro.
 - **Niso upoštevali** — seznam anketirancev, ki so izbrali več ali manj kot
-  3 predstavitve šol (odstopanja so označena rdeče).
+  3 predstavitve šol (odstopanja označena rdeče).
 
-## Zagon (hitro)
+---
+
+## ⚠️ Windows uporabnik (če si kloniral repo)
+
+Naredi **git pull**, **namesti odvisnosti** in **zaženi** z eno skripto:
+
+```powershell
+# 1) najprej pridobi najnovejšo kodo
+git pull origin main
+
+# 2) en klik za vse: venv + odvisnosti + zagon
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+Ali še lažje: **desni klik** na `start.ps1` → **Run with PowerShell**.
+Skripta sama: `git pull` → ustvari `.venv` → `pip install -r requirements.txt` → požene app.
+
+Po zagonu odpri v brskalniku: **http://127.0.0.1:8500/**
+
+> Če PowerShell vrne napako o izvajanju skript (execution policy), zaženi enkrat:
+> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
+> ali uporabi gornji ukaz z `-ExecutionPolicy Bypass`.
+
+### Uvoz podatkov iz 1KA (xlsx ali csv) na Windowsu
+
+1. V 1KA → **Podatki** → **Izvozi** → izberi **Excel (.xlsx)** (ali CSV) → shrani datoteko.
+2. Uvoz z eno skripto:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\import.ps1 "C:\pot\do\izvoz.xlsx"
+   ```
+   (ali brez argumenta — skripta vas bo vprašala za pot.)
+3. Znova odpri / refresh `http://127.0.0.1:8500/`.
+
+Importer podpira **tako ID-je kot cele labele** iz 1KA izvoza in jih sam
+preslika v bazo. Format 1KA izvoza mora imeti stolpec **»Ime in priimek«**
+in po en stolpec na termin (v glavi prepoznavni po `14.00`, `14.35`, …).
+
+---
+
+## Zagon (Linux / macOS)
 
 ```bash
 cd ~/forgejo/drugo/srednja_sola
@@ -18,43 +57,35 @@ cd ~/forgejo/drugo/srednja_sola
 # 1) virtualno okolje + odvisnosti (prvič)
 python3 -m venv .venv
 source .venv/bin/activate
-pip install fastapi "uvicorn[standard]" python-multipart jinja2
+pip install -r requirements.txt
 
-# 2) napolni demo podatke (za razvoj — preskoči, če boš uvozil pravi izvoz)
+# 2) napolni demo podatke (za razvoj — preskoči, če uvažaš pravi izvoz)
 python importer.py --seed
 
 # 3) poženi
 uvicorn main:app --host 127.0.0.1 --port 8500
 ```
 
-Nato odpri v brskalniku: **http://127.0.0.1:8500/**
-
-## Uvoz podatkov iz 1KA
-
-1. V 1KA → zavihek **Podatki** → **Izvozi** → izberi format **CSV** (oz. Excel) →
-   shrani datoteko (npr. `izvoz.csv`).
-2. Uvozi v lokalno bazo:
+## Uvoz podatkov iz 1KA (Linux/macOS)
 
 ```bash
-cd ~/forgejo/drugo/srednja_sola && source .venv/bin/activate
-python importer.py --csv ~/pot/do/izvoz.csv
+pip install -r requirements.txt
+python importer.py --xlsx ~/pot/do/izvoz.xlsx   # ali --csv
 ```
 
 Nato znova odpri/refresh app. Baza se ustvari samodejno; ponovni uvoz vstavi
-podatke brez čiščenja (začni čisto bazo z `rm srednja_sola.db`, če želiš).
-
-> **Opomba:** `importer.py` trenutno zanesljivo preslika naše testne podatke
-> (`--seed` / `--json`). Za poljuben 1KA izvoz je treba uskladiti mapiranje
-> stolpcev z dejanskim izvozom — če `--csv` vstavi 0 vrstic, preveri/prilagodi
-> v `importer.py` (`HEADER_TO_GROUP`, ločilo `;`/`,`).
+nove vrstice. Začni čisto bazo z `rm srednja_sola.db`, če želiš.
 
 ## Struktura
 
 ```
 main.py          FastAPI app + API (/, /deviacije, /api/imeni, /uvoz/seed)
 db.py            SQLite shema + terminski zemljevid (5 terminov × 4 opcije)
-importer.py      uvoz iz 1KA CSV ali testnega JSON-a
+importer.py      uvoz iz 1KA xlsx/csv ali testnega JSON-a
 schema.sql       tabela `odgovori`
+requirements.txt odvisnosti (Python)
+start.ps1        Windows: git pull + venv + install + zagon (en klik)
+import.ps1       Windows: uvoz xlsx/csv izvoza
 templates/       HTML strani (Jinja2)
 static/          JS/CSS (popup imen)
 ```

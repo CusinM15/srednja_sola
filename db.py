@@ -62,6 +62,13 @@ TERMIN_MAP = [
 VALUE_LABEL = {vid: (label, kat) for tm in TERMIN_MAP for vid, label, kat in tm["options"]}
 VALUE_CATEGORY = {vid: kat for tm in TERMIN_MAP for vid, label, kat in tm["options"]}
 
+# Per-group izgledi: group -> njegove opcije, in group -> dvorana value
+GROUP_OPTIONS = {tm["group"]: tm["options"] for tm in TERMIN_MAP}
+GROUP_DVORANA = {
+    g: next(vid for vid, _lb, kat in opts if kat == "dvorana")
+    for g, opts in GROUP_OPTIONS.items()
+}
+
 
 def get_conn():
     conn = sqlite3.connect(DB)

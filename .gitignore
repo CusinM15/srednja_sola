@@ -1,4 +1,7 @@
 .venv/
 __pycache__/
 *.pyc
+*.db
 srednja_sola.db
+*.xlsx
+!requirements.txt
