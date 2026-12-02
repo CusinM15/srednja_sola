@@ -104,14 +104,13 @@ def _termin_story(group, value, ime_izbira=None):
     label = ime_izbira or _vd_label(value)
     is_dvorana = (value == GROUP_DVORANA.get(group))
 
-    story = []
-    story.append(Paragraph(f"Karierni sejem 2026 — {termin}", h2))
-    story.append(Paragraph(f"Izbira: <b>{label}</b>", body))
+    cell = ParagraphStyle("C", parent=body, fontSize=10, leading=13, wordWrap="LTR")
+    hcell = ParagraphStyle("HC", parent=body, fontSize=10, leading=13, textColor=colors.black)
 
     def pod_tabela(naslov, color, sez):
-        story.append(Paragraph(f"{naslov} — <b>{len(sez)}</b>", body))
-        cell = ParagraphStyle("C", parent=body, fontSize=10, leading=13, wordWrap="LTR")
-        hcell = ParagraphStyle("HC", parent=body, fontSize=10, leading=13, textColor=colors.HexColor("#333"))
+        # vsaka tabela na svojo stran z naslovom "Karierni sejem 2026 — <termin>"
+        story.append(Paragraph(f"Karierni sejem 2026 — {termin}", h2))
+        story.append(Paragraph(f"Izbira: <b>{naslov}</b> — <b>{len(sez)}</b>", body))
         data = [[Paragraph("#", hcell), Paragraph("Ime in priimek", hcell)]] + \
                 [[Paragraph(str(i), cell), Paragraph(ime, cell)] for i, ime in enumerate(sez, 1)]
         t = Table(data, colWidths=[12*mm, 160*mm], repeatRows=1)
@@ -123,14 +122,17 @@ def _termin_story(group, value, ime_izbira=None):
         story.append(t)
         story.append(Spacer(1, 5*mm))
 
+    story = []
     if not is_dvorana:
+        story.append(Paragraph(f"Karierni sejem 2026 — {termin}", h2))
+        story.append(Paragraph(f"Izbira: <b>{label}</b>", body))
         imena = imena_za(group, value)
         story.append(Paragraph(f"Število anketirancev: <b>{len(imena)}</b>", body))
         story.append(Spacer(1, 6*mm))
         for i, ime in enumerate(imena, 1):
             story.append(Paragraph(f"{i}. {ime}", body))
     else:
-        # vsaka tabela (Sejem / Delavnica) na SVOJI strani
+        # vsaka tabela (Sejem / Delavnica) na SVOJI strani — obe z naslovom termina
         rows = odgovori_za_dvorano(group)
         sejem = [r["ime"] for r in rows if r["del"] == "sejem"]
         delav = [r["ime"] for r in rows if r["del"] == "delavnica"]
