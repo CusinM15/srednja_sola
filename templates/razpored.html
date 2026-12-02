@@ -123,12 +123,6 @@
         {% if ps.seznam|length == 0 %}
           <div class="empty">V tem terminu ni anketirancev z izbiro Dvorana.</div>
         {% else %}
-        <div class="hint-block hint-ok">
-          Sejem dosežen: <b>{{ ps.legenda.ss }}</b> (vsaj 2× na Sejem) · DD: <b>{{ ps.legenda.dd }}</b> · mešano: <b>{{ ps.legenda.mesano }}</b>
-          {% if kapaciteta >= 1 %}
-            <button class="btn" type="button" onclick="dopolniSejem()">➕ Dopolniti nedoločene v Sejem</button>
-          {% endif %}
-        </div>
         <table class="rp">
           <thead><tr><th>Ime in priimek</th><th style="width:190px">Sejem</th><th style="width:190px">Delavnica</th></tr></thead>
           <tbody>
@@ -178,10 +172,8 @@
       document.getElementById('lg-dd').textContent = btn.dataset.legDd;
       document.getElementById('lg-mesano').textContent = btn.dataset.legMesano;
       document.getElementById('lg-siva').textContent = btn.dataset.legSiva;
-      document.getElementById('lg-sejem').textContent = btn.dataset.legSejem;
-      document.getElementById('lg-delavnica').textContent = btn.dataset.legDelavnica;
-      document.getElementById('lg-nedol').textContent = btn.dataset.legNedol;
-      document.getElementById('lg-total').textContent = btn.dataset.legTotal;
+      // Sejem/Delavnica/Nedoločeni se štejejo živo iz obklikanih radiev
+      posodobiCounter();
     });
   });
 
@@ -199,7 +191,20 @@
   {% for ps in podstrani %} TERMINI.push("{{ ps.termin }}"); {% endfor %}
 
   // counter se osvežuje ob radio klikih (za trenutni tab)
-  function posodobiCounter(){ /* števec v dnu ni več glavni; legenda je update na reload */ }
+  function posodobiCounter(){
+    var aktivni = document.querySelector('#razpored-form .tabpanel.active');
+    if(!aktivni){ return; }
+    var sejem=0, delavnica=0;
+    aktivni.querySelectorAll('input[type=radio]:checked').forEach(function(r){
+      if(r.value==='sejem') sejem++; else if(r.value==='delavnica') delavnica++;
+    });
+    var ucencev = aktivni.querySelectorAll('input[type=radio]').length / 2;
+    var nedol = ucencev - sejem - delavnica;
+    document.getElementById('lg-sejem').textContent = sejem;
+    document.getElementById('lg-delavnica').textContent = delavnica;
+    document.getElementById('lg-nedol').textContent = nedol;
+    document.getElementById('lg-total').textContent = ucencev;
+  }
   document.addEventListener('click', function(e){
     if(e.target && e.target.matches && e.target.matches('.tabs button.tab')){ }
   });
