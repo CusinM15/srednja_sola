@@ -25,7 +25,11 @@
   .btn { padding:6px 12px; border-radius:7px; cursor:pointer; border:1px solid #0b5ed7; background:#eaf1ff; color:#0b5ed7; font-weight:600; }
   .btn.danger { border-color:#c0392b; background:#fff; color:#c0392b; }
   .btn.danger:hover { background:#c0392b; color:#fff; }
-  .delbar { margin-top:14px; display:flex; justify-content:flex-end; }
+  .delbar { margin-top:14px; display:flex; justify-content:flex-end; align-items:center; gap:10px; }
+  .delwarn { color:#c0392b; font-weight:600; font-size:13px; }
+  .hidden { display:none; }
+  .btn.danger.confirm { background:#c0392b; color:#fff; border-color:#c0392b; animation:pulse 0.4s 2; }
+  @keyframes pulse { 50% { opacity:0.5; } }
 </style>
 </head>
 <body>
@@ -92,9 +96,10 @@
   {% endfor %}
 
   <div class="delbar">
-    <form method="post" action="/izbrisi" onsubmit="return confirm('Izbrisati vse uporabnike (odgovore)? Ta ukrep ni reverzibilen.');">
+    <form method="post" action="/izbrisi" id="form-izbrisi">
       <input type="hidden" name="next" value="/ucenci">
-      <button class="btn danger" type="submit">🗑 Izbriši vse uporabnike</button>
+      <span id="del-warn" class="delwarn hidden">⚠ Ta ukrep izbriše VSE odgovore iz baze in ni reverzibilen.</span>
+      <button type="button" id="btn-izbrisi" class="btn danger">🗑 Izbriši vse uporabnike</button>
     </form>
   </div>
 </main>
@@ -108,6 +113,29 @@
       document.getElementById(btn.dataset.tab).classList.add('active');
     });
   });
+</script>
+
+<script>
+  // Dvostopenjski izbris: 1. klik -> prikaži opozorilo, 2. klik -> pošlji
+  (function(){
+    var f=document.getElementById('form-izbrisi');
+    var b=document.getElementById('btn-izbrisi');
+    var w=document.getElementById('del-warn');
+    if(!f||!b||!w) return;
+    var armed=false;
+    b.addEventListener('click', function(){
+      if(!armed){
+        armed=true;
+        w.classList.remove('hidden');
+        b.classList.add('confirm');
+        b.textContent='⚠ RES izbriši vse?';
+        // po 3s deaktiviraj (safety)
+        setTimeout(function(){ armed=false; w.classList.add('hidden'); b.classList.remove('confirm'); b.textContent='🗑 Izbriši vse uporabnike'; }, 5000);
+        return;
+      }
+      f.submit();
+    });
+  })();
 </script>
 </body>
 </html>
