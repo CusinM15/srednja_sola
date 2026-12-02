@@ -10,6 +10,7 @@ Lokalni FastAPI app za pregled in analizo odgovorov 1KA ankete
 - **Niso upoštevali** (`/deviacije`) — anketiranci z več ali manj kot 3 predstavitvami.
 - **Učenci** (`/ucenci`) — vsi anketiranci; za vsakega spremeniš izbiro v kateremkoli
   terminu (shrani v bazo) in preneseš **PDF za tiskanje** per učenec.
+- **Uvozi podatke** (`/uvoz`) — izberi xlsx izvoz 1KA in uvozi neposredno v app (gumb v meniju).
 - **Razpored** (`/razpored`) — 5 podstrani (po terminih): za vsak termin seznam
   anketirancev z izbiro Dvorana + 2 stolpca **(Sejem / Delavnica)**. Radio klik nič ne pošlje;
   na dnu gumb **»Shrani izbiro«** shrani vse naenkrat. Levo spodaj je sticky plošča s števci (Sejem / Delavnica / Nedoločeni), vedno vidna tudi ob scrollu.
@@ -98,6 +99,7 @@ static/          JS/CSS (popup, stil)
 - `POST /spremeni_del` — nastavi sejem/delavnica za učenca v terminu
 - `POST /razpored_shrani` — masovno shrani vse razporeditve strani /razpored
 - `POST /izbrisi` — izbriše vse uporabnike (odgovore)
+- `GET /uvoz` — stran za uvoz xlsx; `POST /uvoz` — sprejme xlsx in uvozi
 - `POST /uvoz/seed` — razvojno: naloži demo podatke
 
 Vsi PDF-ji se gradijo **iz SQLite** (nič se ne ugiba) in se sinhronizirajo

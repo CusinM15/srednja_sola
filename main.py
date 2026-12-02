@@ -3,7 +3,8 @@
 Zagon:  uvicorn main:app --host 127.0.0.1 --port 8500
 Podatki iz SQLite srednja_sola.db (uvozimo prek importer.py).
 """
-from fastapi import FastAPI, Request, Form
+from fastapi import FastAPI, Request, Form, File, UploadFile
+import tempfile, os
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import JSONResponse, Response, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,7 +16,7 @@ from db import (
     init_db as _init_db, vsi_odgovori, poisci_odgovor, posodobi_odgovor,
     imena_za, set_del, izbrisi_vse, odgovori_za_dvorano,
 )
-from importer import import_data, preberi_json
+from importer import import_data, preberi_json, preberi_xlsx
 import pdf_gen
 
 # Na svežem klonu (ali če srednja_sola.db manjka) zagotovi shemo ob zagonu.
@@ -169,6 +170,36 @@ def izbrisi(next: str = Form("/ucenci")):
     """Izbriše vse uporabnike (odgovore)."""
     izbrisi_vse()
     return RedirectResponse(next, status_code=303)
+
+
+@app.get("/uvoz")
+def uvoz_get(request: Request):
+    """Stran za uvoz xlsx datoteke neposredno v app."""
+    return templates.TemplateResponse(request, "uvoz.html", {"sporocilo": None})
+
+
+@app.post("/uvoz")
+async def uvoz_post(request: Request, datoteka: UploadFile = File(...)):
+    """Sprejme xlsx, uvozi v bazo (aditivno, kot CLI importer)."""
+    ime = datoteka.filename or ""
+    content = await datoteka.read()
+    if not content:
+        return templates.TemplateResponse(request, "uvoz.html",
+                                          {"sporocilo": ("napaka", "Datoteka je prazna.")})
+    # shrani bytes v temp .xlsx
+    suf = os.path.splitext(ime)[1] or ".xlsx"
+    tmp = tempfile.NamedTemporaryFile(suffix=suf, delete=False)
+    tmp.write(content); tmp.close()
+    try:
+        rows = preberi_xlsx(tmp.name)
+        n = import_data(rows)
+        # stat za povratno info
+        sp = ("ok", f"Uvoženo {n} odgovorov iz \u201e{ime}\u201c.")
+    except Exception as e:
+        sp = ("napaka", f"Uvoz ni uspel: {e}")
+    finally:
+        os.unlink(tmp.name)
+    return templates.TemplateResponse(request, "uvoz.html", {"sporocilo": sp})
 
 
 @app.post("/uvoz/seed")

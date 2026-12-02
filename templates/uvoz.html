@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uvozi podatke — Karierni sejem</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .card { background:#fff; border:1px solid #e3e6ef; border-radius:12px; padding:28px; max-width:640px; margin:20px auto; }
+  .card h2 { margin-top:0; }
+  .drop { border:2px dashed #cdd3e0; border-radius:10px; padding:34px; text-align:center; color:#7a8194; cursor:pointer; margin:18px 0; transition:border-color .2s, background .2s; }
+  .drop.dragover { border-color:#0b5ed7; background:#eaf1ff; color:#0b5ed7; }
+  .drop b { display:block; font-size:15px; margin-bottom:6px; color:#444; }
+  .filemeta { color:#444; font-size:13px; }
+  .btn.primary { padding:12px 22px; font-size:15px; }
+  .msg.ok { background:#e7f6ec; color:#0a7a34; border:1px solid #8fd6a9; border-radius:8px; padding:12px 16px; margin:14px 0; }
+  .msg.err { background:#fdebe8; color:#c0392b; border:1px solid #e8a09a; border-radius:8px; padding:12px 16px; margin:14px 0; }
+  input[type=file] { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Karierni sejem 2026 — Uvozi podatke</h1>
+  <nav>
+    <a href="/">Pregled po terminih</a>
+    <a href="/deviacije">Niso upoštevali</a>
+    <a href="/ucenci">Učenci</a>
+    <a href="/razpored">Razpored</a>
+    <a class="active" href="/uvoz">Uvozi podatke</a>
+  </nav>
+</header>
+
+<main>
+<div class="card">
+  <h2>Uvozi izvoz ankete (xlsx)</h2>
+  <p class="muted">Izberi datoteko izvoza iz 1KA in pritisni <b>»Uvozi«</b>. Uvoz je aditiven — novim vrsticam se doda k obstoječim. Podatki se berejo samo iz SQLite, nič se ne ugiba.</p>
+
+  {% if sporocilo %}
+    <div class="msg {{ sporocilo[0] }}">{{ sporocilo[1] }}</div>
+  {% endif %}
+
+  <form id="f" action="/uvoz" method="post" enctype="multipart/form-data">
+    <input type="file" name="datoteka" id="file" accept=".xlsx,.xls,.csv">
+    <div class="drop" id="drop">
+      <b>Klikni ali povleci xlsx datoteko sem</b>
+      <span id="fname" class="filemeta">Nobena datoteka izbrana</span>
+    </div>
+    <button class="btn primary" type="submit" id="submitbtn">📥 Uvozi</button>
+  </form>
+</div>
+</main>
+
+<script>
+  var drop = document.getElementById('drop');
+  var file = document.getElementById('file');
+  var fname = document.getElementById('fname');
+  var btn = document.getElementById('submitbtn');
+
+  drop.addEventListener('click', function(){ file.click(); });
+  drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', function(){ drop.classList.remove('dragover'); });
+  drop.addEventListener('drop', function(e){
+    e.preventDefault(); drop.classList.remove('dragover');
+    if(e.dataTransfer.files.length){ file.files = e.dataTransfer.files; prikaziIme(); }
+  });
+  file.addEventListener('change', prikaziIme);
+  function prikaziIme(){
+    if(file.files.length){ fname.textContent = file.files[0].name; }
+  }
+  btn.addEventListener('click', function(e){
+    if(!file.files.length){ e.preventDefault(); alert('Izberi datoteko najprej.'); return; }
+    btn.textContent = '⏳ Uvažam…';
+  });
+</script>
+</body>
+</html>
