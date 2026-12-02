@@ -154,7 +154,7 @@ def pdf_termin(group, value, ime_izbira=None):
 def _ucenec_story(odgovor, dodatni_podatki=None):
     """Flowable za osebni načrt (Paragraph + Table) — večkrat uporaben (en/bihaPDF).
     Vrne seznam elementov za SimpleDocTemplate.build()."""
-    body, h2, small = _styles()
+    body, h2, _ = _styles()
     story = []
     story.append(Paragraph("Osebni načrt — Karierni sejem 2026", h2))
     story.append(Paragraph(f"<b>Učenec: {odgovor['ime']}</b>", body))
@@ -187,7 +187,6 @@ def _ucenec_story(odgovor, dodatni_podatki=None):
     ]))
     story.append(t)
     story.append(Spacer(1, 5*mm))
-    story.append(Paragraph("Ob preostalih terminih je učenec obiskal sejem oz. delavnico (termin določi pedagoginja).", small))
     story.append(Spacer(1, 8*mm))
     story.append(Paragraph("Sestavi geslo iz dobljenih črk na sejmu: ________________", body))
     return story
