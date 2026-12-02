@@ -81,6 +81,14 @@ def init_db():
         c.executescript(SCHEMA.read_text(encoding="utf-8"))
 
 
+def reset_db():
+    """Požeše vsebino odgovori in meta, nato znova postavi shemo. Za čist začetek."""
+    with get_conn() as c:
+        c.execute("DROP TABLE IF EXISTS odgovori")
+        c.execute("DROP TABLE IF EXISTS meta")
+    init_db()
+
+
 def _izpeljano(ch):
     n = sum(1 for v in ch.values() if VALUE_CATEGORY.get(v) == "sola")
     return n, (1 if n == 3 else 0)
