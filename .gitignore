@@ -1,7 +1,17 @@
+# Python
 .venv/
 __pycache__/
 *.pyc
+
+# Baza (SQlite) — lokalni podatki z osebnimi imeni
 *.db
 srednja_sola.db
+
+# Uvozi (1KA izvozi) in generirani PDF-ji/kopije — nikoli na git
 *.xlsx
-!requirements.txt
+*.csv
+*.pdf
+*.xls
+
+# Ostalo
+.DS_Store

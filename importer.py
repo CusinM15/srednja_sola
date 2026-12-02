@@ -40,20 +40,29 @@ GMAP = {
 
 
 # ------------------------------------------------ normalizacija vrednosti
+# 1KA pogosto izvozi odgovor kot: value_id (14166347) ALI pozicijski indeks (1..4 / A-D).
+_INDEX_MAP = {"1": 0, "2": 1, "3": 2, "4": 3,
+              "a": 0, "b": 1, "c": 2, "d": 3,
+              "A": 0, "B": 1, "C": 2, "D": 3}
+
 def normaliziraj_vrednost(group, raw):
-    """Vrne canonical value_id za group, ali None. Sprejme id ali label."""
+    """Vrne canonical value_id za group, ali None. Sprejme id, pozicijo ali label."""
     raw = str(raw).strip()
     if not raw:
         return None
+    opts = GROUP_OPTIONS.get(group, [])
     if raw in VALUE_CATEGORY:
         return raw  # že id
     low = raw.lower()
-    # če je label (priljusti, da vsebuje ime šole / dvorano)
-    for vid, label, kat in GROUP_OPTIONS.get(group, []):
-        # vadljivka: če se label ujem v raw ali raw ujem v label
-        if ("dvorana" in low and kat == "dvorana") or (label.lower() in low):
+    # pozicijski indeks (1..4 ali a..d) -> opcija po vrstnem redu
+    if raw in _INDEX_MAP and _INDEX_MAP[raw] < len(opts):
+        return opts[_INDEX_MAP[raw]][0]
+    # label ujemanje (da vsebuje ime sole ali dvorana)
+    for vid, label, kat in opts:
+        if "dvorana" in low and kat == "dvorana":
             return vid
-    # 'Dvorana (sejem / delavnica)' — če raw vsebuje 'dvorana'
+        if label.lower() in low:
+            return vid
     if "dvorana" in low:
         return GROUP_DVORANA.get(group)
     return None  # neznana vrednost

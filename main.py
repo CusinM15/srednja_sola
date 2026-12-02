@@ -3,34 +3,45 @@
 Zagon:  uvicorn main:app --host 127.0.0.1 --port 8500
 Podatki iz SQLite srednja_sola.db (uvozimo prek importer.py).
 """
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Form
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse, Response, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
+from urllib.parse import quote
 
-from db import TERMIN_MAP, VALUE_LABEL, get_conn
-from db import init_db as _init_db
+from db import (
+    TERMIN_MAP, VALUE_LABEL, GROUP_OPTIONS, get_conn,
+    init_db as _init_db, vsi_odgovori, poisci_odgovor, posodobi_odgovor,
+    imena_za,
+)
+from importer import import_data, preberi_json
+import pdf_gen
 
 # Na svežem klonu (ali če srednja_sola.db manjka) zagotovi shemo ob zagonu.
 _init_db()
-from importer import import_data, preberi_json
 
 BASE = Path(__file__).resolve().parent
 STATIC = BASE / "static"
 
-app = FastAPI(title="Srednja šola — pregled odgovorov", version="0.1")
+app = FastAPI(title="Srednja šola — pregled odgovorov", version="0.2")
 templates = Jinja2Templates(directory=str(BASE / "templates"))
 
 
-# ---------- pomočne funkcije ----------
+# ---------- pomočne ----------
 def label_value(v):
     if v and v in VALUE_LABEL:
         return VALUE_LABEL[v][0], VALUE_LABEL[v][1]
     return (str(v or "—"), "?")
 
 
-# ---------- API ----------
+def _pdf_response(buf, filename):
+    import io
+    return Response(content=buf.getvalue(), media_type="application/pdf",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"})
+
+
+# ---------- strani ----------
 @app.get("/")
 def index(request: Request):
     c = get_conn()
@@ -38,22 +49,18 @@ def index(request: Request):
     ok = c.execute("SELECT COUNT(*) n FROM odgovori WHERE ok=1").fetchone()["n"]
     dev = total - ok
 
-    # tabela: za vsak termin, za vsako opcijo števec (število, ki so jo izbrali)
     per_termin = []
     for tm in TERMIN_MAP:
         g = tm["group"]
         cells = []
         for vid, label, kat in tm["options"]:
-            n = c.execute(
-                f"SELECT COUNT(*) n FROM odgovori WHERE {g}=?", (vid,)
-            ).fetchone()["n"]
+            n = c.execute(f"SELECT COUNT(*) n FROM odgovori WHERE {g}=?", (vid,)).fetchone()["n"]
             cells.append({"value": vid, "label": label, "kategorija": kat, "stevilo": n})
         per_termin.append({"group": g, "termin": tm["termin"], "vprasanje": tm["vprasanje"], "cells": cells})
 
     return templates.TemplateResponse(request, "index.html", {
         "total": total, "ok": ok, "dev": dev,
-        "per_termin": per_termin,
-        "TERMIN_MAP": TERMIN_MAP,
+        "per_termin": per_termin, "TERMIN_MAP": TERMIN_MAP,
     })
 
 
@@ -61,34 +68,74 @@ def index(request: Request):
 def deviacije(request: Request):
     c = get_conn()
     rows = c.execute("SELECT ime, n_skol, t1, t2, t3, t4, t5 FROM odgovori WHERE ok=0 ORDER BY n_skol, ime").fetchall()
-    items = []
-    for r in rows:
-        ch = {g: r[g] for g in ["t1", "t2", "t3", "t4", "t5"]}
-        items.append({"ime": r["ime"], "n_skol": r["n_skol"], "ch": ch})
+    items = [{"ime": r["ime"], "n_skol": r["n_skol"], "ch": {g: r[g] for g in ["t1","t2","t3","t4","t5"]}} for r in rows]
     return templates.TemplateResponse(request, "deviacije.html", {"items": items})
 
 
+@app.get("/ucenci")
+def ucenci(request: Request):
+    """Seznam vseh anketirancev z možnostjo urejanja izbire (5 terminov)."""
+    rows = vsi_odgovori()
+    items = []
+    for r in rows:
+        ch = {g: r[g] for g in ["t1","t2","t3","t4","t5"]}
+        items.append({"id": r["id"], "ime": r["ime"], "n_skol": r["n_skol"], "ok": r["ok"], "ch": ch})
+    return templates.TemplateResponse(request, "ucenci.html", {
+        "items": items, "TERMIN_MAP": TERMIN_MAP,
+    })
+
+
+# ---------- API ----------
 @app.get("/api/imeni")
 def api_imeni(group: str, value: str):
-    """Vrne imena anketirancev, ki so v terminu (group) izbrali (value)."""
-    c = get_conn()
-    rows = c.execute(
-        f"SELECT ime FROM odgovori WHERE {group}=? ORDER BY ime", (value,)
-    ).fetchall()
+    imena = imena_za(group, value)
     label, kat = label_value(value)
     return JSONResponse({"group": group, "value": value, "label": label,
-                         "kategorija": kat, "imeni": [r["ime"] for r in rows]})
+                         "kategorija": kat, "imeni": imena})
+
+
+@app.post("/spremeni")
+def spremeni(
+    oid: int = Form(...),
+    t1: str = Form(""), t2: str = Form(""), t3: str = Form(""),
+    t4: str = Form(""), t5: str = Form(""),
+):
+    # Združi z obstoječo vrstico, da neoddana polja ohranijo staro vrednost
+    obst = poisci_odgovor(oid)
+    if not obst:
+        return JSONResponse({"ok": False, "napaka": "ni odgovora"}, status_code=404)
+    ch = {g: ({"t1": t1, "t2": t2, "t3": t3, "t4": t4, "t5": t5}[g] or obst[g])
+          for g in ["t1", "t2", "t3", "t4", "t5"]}
+    posodobi_odgovor(oid, ch)
+    return RedirectResponse("/ucenci", status_code=303)
 
 
 @app.post("/uvoz/seed")
 def uvoz_seed():
-    """Razvojna pomoč: uvozi demo podatke iz /tmp/survey90.json."""
     p = Path("/tmp/survey90.json")
     if not p.exists():
         return JSONResponse({"ok": False, "napaka": "ni /tmp/survey90.json"})
-    rows = preberi_json(p)
-    import_data(rows)
-    return JSONResponse({"ok": True, "uvozeno": len(rows)})
+    import_data(preberi_json(p))
+    return JSONResponse({"ok": True})
+
+
+# ---------- PDF ----------
+@app.get("/pdf/ucenec/{oid}")
+def pdf_ucenec(oid: int):
+    odgovor = poisci_odgovor(oid)
+    if not odgovor:
+        return JSONResponse({"ok": False, "napaka": "ni odgovora"}, status_code=404)
+    ime = odgovor["ime"].replace(" ", "_")
+    buf = pdf_gen.pdf_ucenec(odgovor)
+    return _pdf_response(buf, f"ucenec_{ime}.pdf")
+
+
+@app.get("/pdf/termin")
+def pdf_termin(group: str, value: str, label: str = ""):
+    if group not in GROUP_OPTIONS or value not in VALUE_LABEL:
+        return JSONResponse({"ok": False, "napaka": "neveljaven termin/izbira"}, status_code=400)
+    buf = pdf_gen.pdf_termin(group, value, ime_izbira=label or None)
+    return _pdf_response(buf, f"termin_{group}_{value}.pdf")
 
 
 app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")

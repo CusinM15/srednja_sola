@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Učenci — Karierni sejem</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .uc { background:#fff; border:1px solid #e3e6ef; border-radius:10px; padding:14px 18px; margin:12px 0; }
+  .uc .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .uc .head h3 { margin:0; font-size:16px; }
+  .uc form { display:flex; flex-wrap:wrap; gap:14px; align-items:end; }
+  .uc .f { display:flex; flex-direction:column; font-size:12px; }
+  .uc .f label { color:#8a8f9b; margin-bottom:3px; }
+  .uc select { padding:5px 8px; border:1px solid #ccc; border-radius:6px; min-width:150px; font-size:13px; }
+  .uc select.bad { border-color:#c0392b; background:#fff5ee; }
+  .uc .lbl { font-size:12px; color:#8a8f9b; }
+  .acts { display:flex; gap:8px; margin-top:10px; }
+  .btn { padding:6px 12px; border-radius:7px; cursor:pointer; border:1px solid #0b5ed7; background:#eaf1ff; color:#0b5ed7; font-weight:600; }
+  .btn.primary { background:#0b5ed7; color:#fff; border-color:#0b5ed7; }
+  .btn.pdf { background:#fff; color:#c0392b; border-color:#c0392b; }
+  .btn:hover { filter:brightness(0.96); }
+  .n.bad { color:#c0392b; font-weight:700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Karierni sejem 2026 — Učenci</h1>
+  <nav>
+    <a href="/">Pregled po terminih</a>
+    <a href="/deviacije">Niso upoštevali</a>
+    <a class="active" href="/ucenci">Učenci</a>
+  </nav>
+  <p class="stat muted">{{ items|length }} anketirancev · spremeni izbiro in shrani · PDF za tiskanje per učenec</p>
+</header>
+
+<main>
+  {% for it in items %}
+  <div class="uc">
+    <div class="head">
+      <h3>{{ it.ime }}
+        <span class="lbl">({{ it.n_skol }} predstavitve
+        {% if it.ok %}✅{% else %}<span class="n bad">✗</span>{% endif %})</span>
+      </h3>
+      <div class="acts">
+        <a class="btn pdf" href="/pdf/ucenec/{{ it.id }}">📄 PDF — tiskanje</a>
+      </div>
+    </div>
+    <form method="post" action="/spremeni">
+      <input type="hidden" name="oid" value="{{ it.id }}">
+      {% for tm in TERMIN_MAP %}
+      <div class="f">
+        <label>{{ tm.termin }}</label>
+        <select name="{{ tm.group }}">
+          {% set sel = it.ch[tm.group] if it.ch[tm.group] else '' %}
+          <option value="" {% if not sel %}selected{% endif %}>—</option>
+          {% for vid, label, kat in tm.options %}
+            <option value="{{ vid }}" {% if sel == vid %}selected{% endif %}>
+              {{ '🏫 ' if kat=='sola' else '🎪 ' }}{{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+      <button class="btn primary" type="submit">Shrani</button>
+    </form>
+  </div>
+  {% else %}
+    <p class="muted">Ni anketirancev — najprej uvozi podatke (izvoz 1KA) ali drži demo.</p>
+  {% endfor %}
+</main>
+</body>
+</html>

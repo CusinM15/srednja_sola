@@ -45,3 +45,8 @@ table.devi .n { text-align: center; font-weight: 700; }
 .popup ul { margin: 8px 0 0; padding-left: 20px; }
 .popup li { padding: 2px 0; font-size: 14px; }
 .hidden { display: none; }
+.count .pdfbtn {
+  display:inline-block; margin-left:8px; padding:4px 9px; font-size:12px; text-decoration:none;
+  border:1px solid #c0392b; color:#c0392b; border-radius:6px; background:#fff;
+}
+.count .pdfbtn:hover { background:#c0392b; color:#fff; }

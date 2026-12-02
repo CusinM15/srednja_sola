@@ -12,6 +12,7 @@
   <nav>
     <a class="active" href="/">Pregled po terminih</a>
     <a href="/deviacije">Niso upoštevali ({{ dev }})</a>
+    <a href="/ucenci">Učenci</a>
   </nav>
   <div class="stat">
     <span>Skupaj: <b>{{ total }}</b></span>
@@ -42,6 +43,8 @@
                     data-group="{{ tm.group }}"
                     data-value="{{ cell.value }}"
                     onclick="odpriPopup(this)">{{ cell.stevilo }}</button>
+            <a class="pdfbtn" title="PDF z imeni"
+               href="/pdf/termin?group={{ tm.group }}&amp;value={{ cell.value }}&amp;label={{ cell.label|urlencode }}">PDF</a>
             {% else %}
             <span class="zero">0</span>
             {% endif %}

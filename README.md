@@ -4,11 +4,12 @@ Lokalni FastAPI app za pregled in analizo odgovorov 1KA ankete
 **»Osebni načrt učenca za Karierni sejem 2026«**. Podatke prebira iz izvožene
 1KA ankete (CSV ali Excel), jih uvozi v lokalno SQLite bazo in prikaže:
 
-- **Pregled po terminih** — tabela z vsemi 5 termini in številom anketirancev,
-  ki so izbrali posamezno izbiro. Klik na številko odpre popup z imeni tistih,
-  ki so izbrali ta termin/izbiro.
-- **Niso upoštevali** — seznam anketirancev, ki so izbrali več ali manj kot
-  3 predstavitve šol (odstopanja označena rdeče).
+- **Pregled po terminih** (`/`) — tabela z vsemi 5 termini in številom anketirancev,
+  ki so izbrali posamezno izbiro. Klik na številko odpre popup z imeni. Ob vsaki
+  izbiri je link **PDF** za prenos seznama imen tega termina/izbire.
+- **Niso upoštevali** (`/deviacije`) — anketiranci z več ali manj kot 3 predstavitvami.
+- **Učenci** (`/ucenci`) — vsi anketiranci; za vsakega spremeniš izbiro v kateremkoli
+  terminu (shrani v bazo) in preneseš **PDF za tiskanje** per učenec.
 
 ---
 
@@ -24,28 +25,27 @@ git pull origin main
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
-Ali še lažje: **desni klik** na `start.ps1` → **Run with PowerShell**.
-Skripta sama: `git pull` → ustvari `.venv` → `pip install -r requirements.txt` → požene app.
+Ali: **desni klik** na `start.ps1` → **Run with PowerShell**. Skripta sama:
+`git pull` → `.venv` → `pip install -r requirements.txt` → požene app.
 
-Po zagonu odpri v brskalniku: **http://127.0.0.1:8500/**
+Po zagonu odpri: **http://127.0.0.1:8500/**
 
-> Če PowerShell vrne napako o izvajanju skript (execution policy), zaženi enkrat:
-> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
-> ali uporabi gornji ukaz z `-ExecutionPolicy Bypass`.
+> Če PowerShell vrne napako o execution policy, zaženi enkrat:
+> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
 ### Uvoz podatkov iz 1KA (xlsx ali csv) na Windowsu
 
-1. V 1KA → **Podatki** → **Izvozi** → izberi **Excel (.xlsx)** (ali CSV) → shrani datoteko.
+1. V 1KA → **Podatki** → **Izvozi** → **Excel (.xlsx)** (ali CSV) → shrani datoteko.
 2. Uvoz z eno skripto:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\import.ps1 "C:\pot\do\izvoz.xlsx"
    ```
-   (ali brez argumenta — skripta vas bo vprašala za pot.)
-3. Znova odpri / refresh `http://127.0.0.1:8500/`.
+   (ali brez argumenta — skripta vpraša za pot.)
+3. Refresh `http://127.0.0.1:8500/`.
 
-Importer podpira **tako ID-je kot cele labele** iz 1KA izvoza in jih sam
-preslika v bazo. Format 1KA izvoza mora imeti stolpec **»Ime in priimek«**
-in po en stolpec na termin (v glavi prepoznavni po `14.00`, `14.35`, …).
+Importer podpira **ID-je, pozicijske indekse (1–4 / A–D) in cele labele** iz
+1KA izvoza ter jih preslika sam. Stolpec za ime (= »Ime in priimek«) in po en
+stolpec na termin (v glavi prepoznavni po `14.00`, `14.35`, …).
 
 ---
 
@@ -53,49 +53,47 @@ in po en stolpec na termin (v glavi prepoznavni po `14.00`, `14.35`, …).
 
 ```bash
 cd ~/forgejo/drugo/srednja_sola
-
-# 1) virtualno okolje + odvisnosti (prvič)
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# 2) napolni demo podatke (za razvoj — preskoči, če uvažaš pravi izvoz)
-python importer.py --seed
-
-# 3) poženi
+python importer.py --seed        # demo podatki (preskoči za pravi uvoz)
 uvicorn main:app --host 127.0.0.1 --port 8500
 ```
 
 ## Uvoz podatkov iz 1KA (Linux/macOS)
 
 ```bash
-pip install -r requirements.txt
 python importer.py --xlsx ~/pot/do/izvoz.xlsx   # ali --csv
 ```
-
-Nato znova odpri/refresh app. Baza se ustvari samodejno; ponovni uvoz vstavi
-nove vrstice. Začni čisto bazo z `rm srednja_sola.db`, če želiš.
+Baza se ustvari samodejno; uvoz je aditiven. Za čist začetek:
+`rm srednja_sola.db` (ali `python -c "import db; db.reset_db()"`).
 
 ## Struktura
 
 ```
-main.py          FastAPI app + API (/, /deviacije, /api/imeni, /uvoz/seed)
-db.py            SQLite shema + terminski zemljevid (5 terminov × 4 opcije)
+main.py          FastAPI app + API + PDF endpointi
+db.py            SQLite shema + funkcije (branje, posodobitev, imena)
 importer.py      uvoz iz 1KA xlsx/csv ali testnega JSON-a
+pdf_gen.py       PDF z reportlab (per učenec, per termin)
 schema.sql       tabela `odgovori`
-requirements.txt odvisnosti (Python)
-start.ps1        Windows: git pull + venv + install + zagon (en klik)
+requirements.txt odvisnosti (fastapi, uvicorn, jinja2, openpyxl, reportlab)
+start.ps1        Windows: pull + venv + install + zagon (en klik)
 import.ps1       Windows: uvoz xlsx/csv izvoza
-templates/       HTML strani (Jinja2)
-static/          JS/CSS (popup imen)
+templates/       HTML strani (index, deviacije, ucenci) — Jinja2
+static/          JS/CSS (popup, stil)
 ```
 
-## API (za lokalno aplikacijo upravljanja podatkov)
+## Stranit & PDF
 
-- `GET /` — tabela po terminih
+- `GET /` — tabela po terminih + popup imen
 - `GET /deviacije` — odstopanja (≠ 3 predstavitve)
-- `GET /api/imeni?group=t1&value=14166362` — imena za dani termin + izbiro
-- `POST /uvoz/seed` — razvojno: naloži demo podatke iz `/tmp/survey90.json`
+- `GET /ucenci` — urejanje izbir per učenec (shrani: `POST /spremeni`)
+- `GET /pdf/ucenec/{id}` — PDF za tiskanje per učenec (iz SQLite)
+- `GET /pdf/termin?group=t1&value=14166362` — PDF z IMENI te izbire (iz SQLite)
+- `GET /api/imeni?group=t1&value=14166362` — imena te izbire (JSON)
+- `POST /uvoz/seed` — razvojno: naloži demo podatke
 
-Podatki v SQLite (`srednja_sola.db`) so izvzeti iz gita (`.gitignore`) zaradi
-hranjenja podatkov o osebah.
+Vsi PDF-ji se gradijo **iz SQLite** (nič se ne ugiba) in se sinhronizirajo
+s podatki, ko spremeniš izbiro.
+
+Podatki v SQLite (`srednja_sola.db`), uvozi (`*.xlsx`, `*.csv`) in generirani
+(`*.pdf`) so **izvzeti iz gita** (`.gitignore`) zaradi hranjenja osebnih podatkov.

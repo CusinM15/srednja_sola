@@ -105,3 +105,36 @@ def vstavi_mnogo(rows):
                 (tx, ime, ch.get("t1"), ch.get("t2"), ch.get("t3"),
                  ch.get("t4"), ch.get("t5"), n, ok),
             )
+
+def vsi_odgovori():
+    """Vrne vse odgovore (vrstice) za izpis/urejanje."""
+    with get_conn() as c:
+        return c.execute(
+            "SELECT id, ime, t1,t2,t3,t4,t5, n_skol, ok FROM odgovori ORDER BY ime"
+        ).fetchall()
+
+
+def poisci_odgovor(oid):
+    with get_conn() as c:
+        return c.execute(
+            "SELECT * FROM odgovori WHERE id=?", (oid,)
+        ).fetchone()
+
+
+def posodobi_odgovor(oid, ch):
+    """ch: dict {t1..t5: value_id} — posodobi ko? in izračuna n_skol/ok."""
+    n, ok = _izpeljano(ch)
+    with get_conn() as c:
+        c.execute(
+            """UPDATE odgovori SET t1=?,t2=?,t3=?,t4=?,t5=?,n_skol=?,ok=? WHERE id=?""",
+            (ch.get("t1"), ch.get("t2"), ch.get("t3"), ch.get("t4"),
+             ch.get("t5"), n, ok, oid),
+        )
+
+
+def imena_za(group, value):
+    """Imena, ki so v terminu (group) izbrali (value)."""
+    with get_conn() as c:
+        return [r["ime"] for r in c.execute(
+            f"SELECT ime FROM odgovori WHERE {group}=? ORDER BY ime", (value,)
+        )]
