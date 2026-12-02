@@ -24,6 +24,11 @@
   label.opt.sejem-sel  { background:#e7f6ec; border-color:#2e9e5b; }
   label.opt.delavnica-sel { background:#fdebe8; border-color:#c0392b; }
   .empty { color:#8a8f9b; padding:14px; background:#fff; border:1px solid #eef0f6; border-radius:8px; }
+  /* Nedoločeni — rumena vrstica, da se ločijo */
+  tr.nedol { background:#fff8e1; box-shadow: inset 3px 0 0 #f6c445; }
+  tr.nedol td { background:transparent; }
+  td.ime .badge { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:600; color:#7a5c00; background:#f6e27a; }
+  tr.nedol td:first-child { font-weight:600; color:#7a5c00; }
   .btn { padding:8px 14px; border-radius:8px; cursor:pointer; border:1px solid #0b5ed7; background:#eaf1ff; color:#0b5ed7; font-weight:600; font-size:14px; }
   .btn.primary { background:#0b5ed7; color:#fff; border-color:#0b5ed7; }
   .btn.danger { border-color:#c0392b; background:#fff; color:#c0392b; }
@@ -83,19 +88,21 @@
         </thead>
         <tbody>
           {% for it in ps.seznam %}
-          <tr>
-            <td>{{ it.ime }}</td>
+          <tr class="{% if it.del != 'sejem' and it.del != 'delavnica' %}nedol{% endif %}">
+            <td class="ime">{{ it.ime }}
+              {% if it.del != 'sejem' and it.del != 'delavnica' %}<span class="badge">nedoločeno</span>{% endif %}
+            </td>
             <td class="rad">
               <label class="opt {% if it.del=='sejem' %}sejem-sel{% endif %}">
                 <input type="radio" name="del_{{ ps.group }}_{{ it.id }}" value="sejem"
-                       {% if it.del=='sejem' %}checked{% endif %} onchange="posodobiCounter()">
+                       {% if it.del=='sejem' %}checked{% endif %} onchange="posodobiCounter(); oznaciVrstico(this)">
                 <span class="sejem">🎪 Sejem</span>
               </label>
             </td>
             <td class="rad">
               <label class="opt {% if it.del=='delavnica' %}delavnica-sel{% endif %}">
                 <input type="radio" name="del_{{ ps.group }}_{{ it.id }}" value="delavnica"
-                       {% if it.del=='delavnica' %}checked{% endif %} onchange="posodobiCounter()">
+                       {% if it.del=='delavnica' %}checked{% endif %} onchange="posodobiCounter(); oznaciVrstico(this)">
                 <span class="delavnica">🎨 Delavnica</span>
               </label>
             </td>
@@ -148,6 +155,16 @@
       vse.push({oid: {{ it.id }}, group: "{{ ps.group }}", del: "{{ it.del or '' }}"});
     {% endfor %}
   {% endfor %}
+
+  // ob kliku radio odstrani rumeno (.nedol) vrstice in badge, ce je izbran
+  function oznaciVrstico(radio){
+    var tr = radio.closest('tr');
+    if(tr){
+      tr.classList.remove('nedol');
+      var badge = tr.querySelector('.badge');
+      if(badge) badge.remove();
+    }
+  }
 
   function posodobiCounter(){
     var sejem=0, delavnica=0, nedol=0;
