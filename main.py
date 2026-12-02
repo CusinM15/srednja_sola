@@ -123,7 +123,7 @@ def razpored(request: Request):
     for tm in TERMIN_MAP:
         g = tm["group"]
         rows = odgovori_za_dvorano(g)
-        podstrani.append({"group": g, "termin": tm["termin"], "items": rows})
+        podstrani.append({"group": g, "termin": tm["termin"], "seznam": rows})
     return templates.TemplateResponse(request, "razpored.html", {
         "podstrani": podstrani, "TERMIN_MAP": TERMIN_MAP,
     })

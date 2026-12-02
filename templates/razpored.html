@@ -50,7 +50,7 @@
   {% for ps in podstrani %}
   <div class="tabpanel {% if loop.first %}active{% endif %}" id="p{{ loop.index }}">
     <h2>{{ ps.termin }} — kdo gre v dvorano</h2>
-    {% if ps.items|length == 0 %}
+    {% if ps.seznam|length == 0 %}
       <div class="empty">V tem terminu ni anketirancev z izbiro Dvorana.</div>
     {% else %}
     <table class="rp">
@@ -58,7 +58,7 @@
         <tr><th>Ime in priimek</th><th style="width:120px">Sejem</th><th style="width:120px">Delavnica</th></tr>
       </thead>
       <tbody>
-        {% for it in ps.items %}
+        {% for it in ps.seznam %}
         <tr>
           <td>{{ it.ime }}</td>
           <td class="rad">

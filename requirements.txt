@@ -4,9 +4,8 @@
 # Plain "uvicorn" je povsem dovolj za ta app.
 fastapi
 uvicorn
-
 # Za POST oblike (Form), PDF, Excel
 python-multipart
 jinja2
 openpyxl
-reportlab
+reportlabhttpx
