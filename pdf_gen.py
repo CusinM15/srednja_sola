@@ -15,7 +15,7 @@ from pathlib import Path
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -151,15 +151,15 @@ def pdf_termin(group, value, ime_izbira=None):
 # ---------------------------------------------------------------------------
 # PDF: osebni načrt per učenec (za tiskanje)
 # ---------------------------------------------------------------------------
-def pdf_ucenec(odgovor, dodatni_podatki=None):
-    buf, doc = _nov_doc()
+def _ucenec_story(odgovor, dodatni_podatki=None):
+    """Flowable za osebni načrt (Paragraph + Table) — večkrat uporaben (en/bihaPDF).
+    Vrne seznam elementov za SimpleDocTemplate.build()."""
     body, h2, small = _styles()
     story = []
     story.append(Paragraph("Osebni načrt — Karierni sejem 2026", h2))
-    story.append(Paragraph(f"<b>Učenec/a: {odgovor['ime']}</b>", body))
+    story.append(Paragraph(f"<b>Učenec: {odgovor['ime']}</b>", body))
     story.append(Spacer(1, 4*mm))
 
-    # za termine, kjer je Dvorana in je že razporejeno, prikaži Sejem/Delavnica
     delmap = {"t1":"del1","t2":"del2","t3":"del3","t4":"del4","t5":"del5"}
     data = [["Termin", "Izbira"]]
     for tm in TERMIN_MAP:
@@ -190,6 +190,27 @@ def pdf_ucenec(odgovor, dodatni_podatki=None):
     story.append(Paragraph("Ob preostalih terminih je učenec obiskal sejem oz. delavnico (termin določi pedagoginja).", small))
     story.append(Spacer(1, 8*mm))
     story.append(Paragraph("Sestavi geslo iz dobljenih črk na sejmu: ________________", body))
+    return story
+
+
+def pdf_ucenec(odgovor, dodatni_podatki=None):
+    """PDF osebnega načrta za enega učenca (ena stran)."""
+    buf, doc = _nov_doc()
+    doc.build(_ucenec_story(odgovor, dodatni_podatki))
+    buf.seek(0)
+    return buf
+
+
+def pdf_vsi_ucenci(odgovori, dodatni_podatki=None):
+    """PDF z VSIH učenci — vsak na svoji strani (PageBreak med njimi).
+    odgovori: iterable vrstic odgovorov (sqlite3.Row / dict)."""
+    buf, doc = _nov_doc()
+    story = []
+    odgovori = list(odgovori)
+    for i, odg in enumerate(odgovori):
+        if i > 0:
+            story.append(PageBreak())
+        story.extend(_ucenec_story(odg, dodatni_podatki))
     doc.build(story)
     buf.seek(0)
     return buf

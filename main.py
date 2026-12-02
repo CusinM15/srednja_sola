@@ -224,6 +224,17 @@ def uvoz_seed():
 
 
 # ---------- PDF ----------
+@app.get("/pdf/vsi_ucenci")
+def pdf_vsi_ucenci():
+    """PDF z vsemi učenci — vsak na svoji strani (za tiskanje)."""
+    rows = vsi_odgovori()
+    if not rows:
+        return JSONResponse({"ok": False, "napaka": "ni odgovorov"}, status_code=404)
+    import pdf_gen as pg
+    buf = pg.pdf_vsi_ucenci(rows)
+    return _pdf_response(buf, "vsi_ucenci.pdf")
+
+
 @app.get("/pdf/ucenec/{oid}")
 def pdf_ucenec(oid: int):
     odgovor = poisci_odgovor(oid)
