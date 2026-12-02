@@ -11,8 +11,9 @@ Lokalni FastAPI app za pregled in analizo odgovorov 1KA ankete
 - **Učenci** (`/ucenci`) — vsi anketiranci; za vsakega spremeniš izbiro v kateremkoli
   terminu (shrani v bazo) in preneseš **PDF za tiskanje** per učenec.
 - **Razpored** (`/razpored`) — 5 podstrani (po terminih): za vsak termin seznam
-  anketirancev z izbiro Dvorana + 2 stolpca **(Sejem / Delavnica)** za razporeditev.
-  V PDF-ju učenca se pri teh terminih prikaže »Sejem« oz. »Delavnica«.
+  anketirancev z izbiro Dvorana + 2 stolpca **(Sejem / Delavnica)**. Radio klik nič ne pošlje;
+  na dnu gumb **»Shrani izbiro«** shrani vse naenkrat. Levo spodaj je sticky plošča s števci (Sejem / Delavnica / Nedoločeni), vedno vidna tudi ob scrollu.
+  V PDF-ju se pri teh terminih prikaže »Sejem« oz. »Delavnica«.
 
 ---
 
@@ -95,6 +96,7 @@ static/          JS/CSS (popup, stil)
 - `GET /api/imeni?group=t1&value=14166362` — imena te izbire (JSON)
 - `GET /razpored` — 5 podstrani sejem/delavnica po terminih
 - `POST /spremeni_del` — nastavi sejem/delavnica za učenca v terminu
+- `POST /razpored_shrani` — masovno shrani vse razporeditve strani /razpored
 - `POST /izbrisi` — izbriše vse uporabnike (odgovore)
 - `POST /uvoz/seed` — razvojno: naloži demo podatke
 

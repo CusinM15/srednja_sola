@@ -133,6 +133,34 @@ def razpored(request: Request):
 def spremeni_del(oid: int = Form(...), group: str = Form(...), value: str = Form(...)):
     """Nastavi razpored (sejem/delavnica) za učenca v terminu."""
     set_del(oid, group, value)
+
+
+@app.post("/razpored_shrani")
+async def razpored_shrani(request: Request):
+    """Masovno shrani vse razporeditve strani /razpored (en POST z vsemi polji).
+
+    Polja oblike:  del_<group>_<oid> = 'sejem' | 'delavnica'
+    (prazna / odsotna polja se v bazi nastavijo na None — nedoločeno).
+    """
+    form = await request.form()
+    prijava = {g: 0 for g in ["sejem", "delavnica"]}
+    n_skupaj = 0
+    for k, v in form.multi_items():
+        if not k.startswith("del_"):
+            continue
+        # k = del_t1_5
+        try:
+            _, group, oid_s = k.split("_", 2)
+            oid = int(oid_s)
+        except (ValueError, TypeError):
+            continue
+        val = v if v in ("sejem", "delavnica") else ""
+        set_del(oid, group, val)
+        if val:
+            prijava[val] += 1
+        n_skupaj += 1
+    return JSONResponse({"ok": True, "shranjeno": n_skupaj,
+                         "sejem": prijava["sejem"], "delavnica": prijava["delavnica"]})
     return RedirectResponse("/razpored", status_code=303)
 
 

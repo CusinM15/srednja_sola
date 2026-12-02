@@ -6,6 +6,7 @@
 <title>Razpored — Karierni sejem</title>
 <link rel="stylesheet" href="/static/style.css">
 <style>
+  body { padding-bottom: 220px; } /* prostor za fiksirano dno */
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
   .tabs button.tab {
     padding:10px 16px; border:1px solid #ccd; border-radius:8px; background:#fff; cursor:pointer;
@@ -18,18 +19,35 @@
   table.rp th, table.rp td { border-bottom:1px solid #eef0f6; padding:8px 12px; text-align:left; font-size:14px; }
   table.rp th { background:#f2f4fb; color:#555; }
   table.rp td.rad { text-align:center; }
-  .sejem  { color:#0a7a34; font-weight:600; }
-  .delavnica { color:#c0392b; font-weight:600; }
-  .dot { cursor:pointer; font-size:16px; }
+  label.opt { display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border:1px solid #e3e6ef; border-radius:20px; cursor:pointer; background:#fff; user-select:none; }
+  label.opt input { margin:0; }
+  label.opt.sejem-sel  { background:#e7f6ec; border-color:#2e9e5b; }
+  label.opt.delavnica-sel { background:#fdebe8; border-color:#c0392b; }
   .empty { color:#8a8f9b; padding:14px; background:#fff; border:1px solid #eef0f6; border-radius:8px; }
-  .btn { padding:6px 12px; border-radius:7px; cursor:pointer; border:1px solid #0b5ed7; background:#eaf1ff; color:#0b5ed7; font-weight:600; }
+  .btn { padding:8px 14px; border-radius:8px; cursor:pointer; border:1px solid #0b5ed7; background:#eaf1ff; color:#0b5ed7; font-weight:600; font-size:14px; }
+  .btn.primary { background:#0b5ed7; color:#fff; border-color:#0b5ed7; }
   .btn.danger { border-color:#c0392b; background:#fff; color:#c0392b; }
-  .btn.danger:hover { background:#c0392b; color:#fff; }
-  .delbar { margin-top:14px; display:flex; justify-content:flex-end; align-items:center; gap:10px; }
-  .delwarn { color:#c0392b; font-weight:600; font-size:13px; }
+  .btn:hover { filter:brightness(0.96); }
+
+  /* Levo spodaj — fiksirana plošča števcev (vedno vidna ob scrollu) */
+  .counter-panel {
+    position:fixed; left:14px; bottom:14px; z-index:1000;
+    background:#fff; border:1px solid #cdd3e0; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.15);
+    padding:14px 18px; min-width:230px;
+  }
+  .counter-panel h4 { margin:0 0 8px; font-size:12px; text-transform:uppercase; color:#7a8194; letter-spacing:.5px; }
+  .counter-panel .row { display:flex; justify-content:space-between; gap:16px; font-size:14px; padding:3px 0; }
+  .counter-panel .num { font-weight:700; }
+  .c-muted { color:#7a8194; }
+
+  /* Dno: shrani izbiro */
+  .savebar {
+    position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:1000;
+    display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #cdd3e0;
+    border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.15); padding:12px 18px;
+  }
+  .savebar .msg { color:#0a7a34; font-weight:600; font-size:13px; }
   .hidden { display:none; }
-  .btn.danger.confirm { background:#c0392b; color:#fff; border-color:#c0392b; animation:pulse 0.4s 2; }
-  @keyframes pulse { 50% { opacity:0.5; } }
 </style>
 </head>
 <body>
@@ -41,70 +59,73 @@
     <a href="/ucenci">Učenci</a>
     <a class="active" href="/razpored">Razpored</a>
   </nav>
-  <p class="stat muted">Za vsak termin razporedi anketirance, ki so izbrali <b>Dvorana (sejem / delavnica)</b>.</p>
+  <p class="stat muted">Izberi Sejem/Delavnica za vsakega — klik na radio nič ne pošlje, spodaj izberi <b>»Shrani izbiro«</b>, da shraniš vse naenkrat.</p>
 </header>
 
 <main>
   <div class="tabs">
     {% for ps in podstrani %}
-    <button class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}">{{ ps.termin }}</button>
+    <button type="button" class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}">{{ ps.termin }}</button>
     {% endfor %}
   </div>
 
-  {% for ps in podstrani %}
-  <div class="tabpanel {% if loop.first %}active{% endif %}" id="p{{ loop.index }}">
-    <h2>{{ ps.termin }} — kdo gre v dvorano</h2>
-    {% if ps.seznam|length == 0 %}
-      <div class="empty">V tem terminu ni anketirancev z izbiro Dvorana.</div>
-    {% else %}
-    <table class="rp">
-      <thead>
-        <tr><th>Ime in priimek</th><th style="width:120px">Sejem</th><th style="width:120px">Delavnica</th></tr>
-      </thead>
-      <tbody>
-        {% for it in ps.seznam %}
-        <tr>
-          <td>{{ it.ime }}</td>
-          <td class="rad">
-            <form method="post" action="/spremeni_del">
-              <input type="hidden" name="oid" value="{{ it.id }}">
-              <input type="hidden" name="group" value="{{ ps.group }}">
-              <input type="hidden" name="value" value="sejem">
-              <span class="dot {{ 'sejem' if it.del=='sejem' else '' }}"
-                    onclick="this.parentNode.submit()">
-                {{ '●' if it.del=='sejem' else '○' }} Sejem
-              </span>
-            </form>
-          </td>
-          <td class="rad">
-            <form method="post" action="/spremeni_del">
-              <input type="hidden" name="oid" value="{{ it.id }}">
-              <input type="hidden" name="group" value="{{ ps.group }}">
-              <input type="hidden" name="value" value="delavnica">
-              <span class="dot {{ 'delavnica' if it.del=='delavnica' else '' }}"
-                    onclick="this.parentNode.submit()">
-                {{ '●' if it.del=='delavnica' else '○' }} Delavnica
-              </span>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% endif %}
-  </div>
-  {% endfor %}
+  <form id="razpored-form" action="/razpored_shrani" method="post"
+        onsubmit="event.preventDefault(); razporedShrani();">
+    {% for ps in podstrani %}
+    <div class="tabpanel {% if loop.first %}active{% endif %}" id="p{{ loop.index }}">
+      <h2>{{ ps.termin }} — kdo gre v dvorano</h2>
+      {% if ps.seznam|length == 0 %}
+        <div class="empty">V tem terminu ni anketirancev z izbiro Dvorana.</div>
+      {% else %}
+      <table class="rp">
+        <thead>
+          <tr><th>Ime in priimek</th><th style="width:190px">Sejem</th><th style="width:190px">Delavnica</th></tr>
+        </thead>
+        <tbody>
+          {% for it in ps.seznam %}
+          <tr>
+            <td>{{ it.ime }}</td>
+            <td class="rad">
+              <label class="opt {% if it.del=='sejem' %}sejem-sel{% endif %}">
+                <input type="radio" name="del_{{ ps.group }}_{{ it.id }}" value="sejem"
+                       {% if it.del=='sejem' %}checked{% endif %} onchange="posodobiCounter()">
+                <span class="sejem">🎪 Sejem</span>
+              </label>
+            </td>
+            <td class="rad">
+              <label class="opt {% if it.del=='delavnica' %}delavnica-sel{% endif %}">
+                <input type="radio" name="del_{{ ps.group }}_{{ it.id }}" value="delavnica"
+                       {% if it.del=='delavnica' %}checked{% endif %} onchange="posodobiCounter()">
+                <span class="delavnica">🎨 Delavnica</span>
+              </label>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+    {% endfor %}
 
-  <div class="delbar">
-    <form method="post" action="/izbrisi" id="form-izbrisi">
-      <input type="hidden" name="next" value="/ucenci">
-      <span id="del-warn" class="delwarn hidden">⚠ Ta ukrep izbriše VSE odgovore iz baze in ni reverzibilen.</span>
-      <button type="button" id="btn-izbrisi" class="btn danger">🗑 Izbriši vse uporabnike</button>
-    </form>
-  </div>
+    <div class="savebar">
+      <button class="btn primary" type="submit">💾 Shrani izbiro</button>
+      <span id="saved-msg" class="msg hidden">Shranjeno ✓</span>
+    </div>
+  </form>
 </main>
 
+<!-- LEVO SPODAJ: sticky števci -->
+<div class="counter-panel" id="counter-panel">
+  <h4>Razpored</h4>
+  <div class="row"><span>Sejem</span><span class="num sejem" id="cnt-sejem">0</span></div>
+  <div class="row"><span>Delavnica</span><span class="num delavnica" id="cnt-delavnica">0</span></div>
+  <div class="row"><span>Nedoločeni</span><span class="num c-muted" id="cnt-nedol">0</span></div>
+  <hr>
+  <div class="row"><span><b>Skupaj</b></span><span class="num" id="cnt-total">0</span></div>
+</div>
+
 <script>
+  // zavihek
   document.querySelectorAll('.tabs button.tab').forEach(function(btn){
     btn.addEventListener('click', function(){
       document.querySelectorAll('.tabs button.tab').forEach(b=>b.classList.remove('active'));
@@ -113,29 +134,46 @@
       document.getElementById(btn.dataset.tab).classList.add('active');
     });
   });
-</script>
 
-<script>
-  // Dvostopenjski izbris: 1. klik -> prikaži opozorilo, 2. klik -> pošlji
-  (function(){
-    var f=document.getElementById('form-izbrisi');
-    var b=document.getElementById('btn-izbrisi');
-    var w=document.getElementById('del-warn');
-    if(!f||!b||!w) return;
-    var armed=false;
-    b.addEventListener('click', function(){
-      if(!armed){
-        armed=true;
-        w.classList.remove('hidden');
-        b.classList.add('confirm');
-        b.textContent='⚠ RES izbriši vse?';
-        // po 3s deaktiviraj (safety)
-        setTimeout(function(){ armed=false; w.classList.add('hidden'); b.classList.remove('confirm'); b.textContent='🗑 Izbriši vse uporabnike'; }, 5000);
-        return;
-      }
-      f.submit();
+  // podatki za števec iz templateja (skupaj po vseh terminih)
+  var vse = [];
+  {% for ps in podstrani %}
+    {% for it in ps.seznam %}
+      vse.push({oid: {{ it.id }}, group: "{{ ps.group }}", del: "{{ it.del or '' }}"});
+    {% endfor %}
+  {% endfor %}
+
+  function posodobiCounter(){
+    var sejem=0, delavnica=0, nedol=0;
+    // preveri dejansko stanje radio gumbov v DOM
+    document.querySelectorAll('#razpored-form input[type=radio]:checked').forEach(function(r){
+      var v=r.value; if(v==='sejem')sejem++; else if(v==='delavnica')delavnica++;
     });
-  })();
+    var radi = document.querySelectorAll('#razpored-form input[type=radio]').length;
+    var total = radi; // vsak učenec ima 2 radio (sejem+delavnica) -> učenjev = total/2
+    var ucencev = total / 2;
+    nedol = ucencev - sejem - delavnica;
+    document.getElementById('cnt-sejem').textContent = sejem;
+    document.getElementById('cnt-delavnica').textContent = delavnica;
+    document.getElementById('cnt-nedol').textContent = nedol;
+    document.getElementById('cnt-total').textContent = ucencev;
+  }
+  posodobiCounter();
+
+  // shrani (fetch POST, brez reloada — ostaneš na istem zavihku)
+  function razporedShrani(){
+    var form = document.getElementById('razpored-form');
+    var fd = new FormData(form);
+    fetch('/razpored_shrani', {method:'POST', body: fd})
+      .then(function(resp){ return resp.json(); })
+      .then(function(data){
+        var m = document.getElementById('saved-msg');
+        m.textContent = 'Shranjeno ✓ (' + data.sejem + ' sejem / ' + data.delavnica + ' delavnica)';
+        m.classList.remove('hidden');
+        setTimeout(function(){ m.classList.add('hidden'); }, 2500);
+      })
+      .catch(function(e){ alert('Napaka pri shranjevanju: ' + e); });
+  }
 </script>
 </body>
 </html>
