@@ -24,6 +24,9 @@
   .sw.vijolicna { background:#8e44ad; }
   .sw.zelena { background:#27ae60; }
   .sw.siva { background:#bdc3c7; }
+  .sw.sejem { background:#27ae60; }
+  .sw.delavnica { background:#c0392b; }
+  .sw.golo { background:#fff; border:1px dashed #aaa; }
 
   /* content se umakne legende */
   .body { margin-left:230px; }
@@ -86,6 +89,10 @@
   <!-- LEGENDA levo -->
   <div class="legend">
     <h4>Legenda (ta termin)</h4>
+    <div class="lv"><span class="sw sejem"></span>Sejem <span class="cnt" id="lg-sejem">0</span></div>
+    <div class="lv"><span class="sw delavnica"></span>Delavnica <span class="cnt" id="lg-delavnica">0</span></div>
+    <div class="lv"><span class="sw golo"></span>Nedoločeni <span class="cnt" id="lg-nedol">0</span></div>
+    <hr>
     <div class="lv"><span class="sw siva"></span>Siva — brez dodelitve <span class="cnt" id="lg-siva">0</span></div>
     <div class="lv"><span class="sw rdeca"></span>SS — vse Sejem <span class="cnt" id="lg-ss">0</span></div>
     <div class="lv"><span class="sw vijolicna"></span>DD — vse Delavnica <span class="cnt" id="lg-dd">0</span></div>
@@ -105,7 +112,7 @@
 
     <div class="tabs">
       {% for ps in podstrani %}
-      <button type="button" class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}" data-leg-ss="{{ ps.legenda.ss }}" data-leg-dd="{{ ps.legenda.dd }}" data-leg-mesano="{{ ps.legenda.mesano }}" data-leg-siva="{{ ps.legenda.siva }}" data-leg-total="{{ ps.legenda.skupaj }}">{{ ps.termin }}</button>
+      <button type="button" class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}" data-leg-ss="{{ ps.legenda.ss }}" data-leg-dd="{{ ps.legenda.dd }}" data-leg-mesano="{{ ps.legenda.mesano }}" data-leg-siva="{{ ps.legenda.siva }}" data-leg-sejem="{{ ps.legenda.sejem }}" data-leg-delavnica="{{ ps.legenda.delavnica }}" data-leg-nedol="{{ ps.legenda.nedol }}" data-leg-total="{{ ps.legenda.skupaj }}">{{ ps.termin }}</button>
       {% endfor %}
     </div>
 
@@ -171,6 +178,9 @@
       document.getElementById('lg-dd').textContent = btn.dataset.legDd;
       document.getElementById('lg-mesano').textContent = btn.dataset.legMesano;
       document.getElementById('lg-siva').textContent = btn.dataset.legSiva;
+      document.getElementById('lg-sejem').textContent = btn.dataset.legSejem;
+      document.getElementById('lg-delavnica').textContent = btn.dataset.legDelavnica;
+      document.getElementById('lg-nedol').textContent = btn.dataset.legNedol;
       document.getElementById('lg-total').textContent = btn.dataset.legTotal;
     });
   });

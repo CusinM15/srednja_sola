@@ -240,13 +240,18 @@ def odgovori_za_dvorano_full(group):
 
 
 def legenda_po_terminu(group):
-    """Števila po barvah/črkah za učence tega termina (Dvorana)."""
+    """Števila po barvah/črkah + sejem/delavnica/nedoločeni za učence tega termina (Dvorana)."""
     items = odgovori_za_dvorano_full(group)
     ss = sum(1 for i in items if i["barva"] == "rdeča")
     dd = sum(1 for i in items if i["barva"] == "vijolična")
-    mešano = sum(1 for i in items if i["barva"] == "zelena")   # SD / DS
+    mesano = sum(1 for i in items if i["barva"] == "zelena")   # SD / DS
     siva = sum(1 for i in items if i["barva"] == "siva")
-    return {"ss": ss, "dd": dd, "mesano": mešano, "siva": siva, "skupaj": len(items)}
+    sejem = sum(1 for i in items if i["del"] == "sejem")
+    delavnica = sum(1 for i in items if i["del"] == "delavnica")
+    nedol = sum(1 for i in items if i["del"] not in ("sejem", "delavnica"))
+    return {"ss": ss, "dd": dd, "mesano": mesano, "siva": siva,
+            "sejem": sejem, "delavnica": delavnica, "nedol": nedol,
+            "skupaj": len(items)}
 
 
 def napolni_sejem_kapaciteta():
