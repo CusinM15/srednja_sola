@@ -1,5 +1,11 @@
+# Zanesljive odvisnosti — deluje na Windows, Linux, macOS
+# OPOMBA: ne uporabljaj "uvicorn[standard]" — njegov extra vleče uvloop,
+# ki NI podprt na Windowsu in tu zdrsne build (MSVC/C-ekstenzija).
+# Plain "uvicorn" je povsem dovolj za ta app.
 fastapi
-uvicorn[standard]
+uvicorn
+
+# Za POST oblike (Form), PDF, Excel
 python-multipart
 jinja2
 openpyxl
