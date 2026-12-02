@@ -27,6 +27,9 @@
   .btn.danger.confirm { background:#c0392b; color:#fff; border-color:#c0392b; }
   .btn.del-one { color:#c0392b; border-color:#c0392b; background:#fff; }
   .btn.del-one.armed { background:#c0392b; color:#fff; border-color:#c0392b; }
+  .search-bar { max-width:960px; margin:14px auto 0; padding:0 12px; }
+  .search-bar input { width:100%; padding:10px 14px; border:1px solid #ccc; border-radius:8px; font-size:15px; box-sizing:border-box; }
+  .no-match { color:#c0392b; font-weight:600; text-align:center; padding:18px; display:none; }
 </style>
 </head>
 <body>
@@ -45,9 +48,13 @@
     <a class="btn pdf allpdf" href="/pdf/vsi_ucenci">📄 PDF vsi učenci (vsak na svoji strani)</a>
   </div>
   {% endif %}
+  <div class="search-bar">
+    <input type="search" id="ucenci-search" placeholder="🔍 Išči učenca po imenu…" autocomplete="off">
+  </div>
 </header>
 
 <main>
+  <p class="no-match" id="no-match">Noben učenec ne ustreza iskanju.</p>
   {% for it in items %}
   <div class="uc">
     <div class="head">
@@ -135,6 +142,26 @@
       });
     });
     window.addEventListener('click', function(e){ if(armed && !armed.contains(e.target)) reset(); });
+  })();
+
+  (function(){
+    // Iskanje učencev po imenu (client-side, živo filtrira kartice).
+    var input=document.getElementById('ucenci-search');
+    var noMatch=document.getElementById('no-match');
+    if(!input||!noMatch) return;
+    var cards=Array.prototype.slice.call(document.querySelectorAll('.uc'));
+    function apply(){
+      var q=input.value.trim().toLowerCase();
+      var shown=0;
+      cards.forEach(function(card){
+        var name=(card.querySelector('.head h3')||{}).textContent||'';
+        var hit=q==='' || name.toLowerCase().indexOf(q)!==-1;
+        card.style.display=hit?'':'none';
+        if(hit) shown++;
+      });
+      noMatch.style.display = (q!=='' && shown===0) ? 'block' : 'none';
+    }
+    input.addEventListener('input', apply);
   })();
 </script>
 </body>

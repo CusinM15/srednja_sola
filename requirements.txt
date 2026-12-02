@@ -13,3 +13,4 @@ reportlab
 
 # Testni TestClient (opcijsko, za razvoj)
 httpx
+pytest

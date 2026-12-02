@@ -9,7 +9,9 @@ Lokalni FastAPI app za pregled in analizo odgovorov 1KA ankete
   izbiri je link **PDF** za prenos seznama imen tega termina/izbire.
 - **Niso upoštevali** (`/deviacije`) — anketiranci z več ali manj kot 3 predstavitvami.
 - **Učenci** (`/ucenci`) — vsi anketiranci; za vsakega spremeniš izbiro v kateremkoli
-  terminu (shrani v bazo) in preneseš **PDF za tiskanje** per učenec.
+  terminu (shrani v bazo), preneseš **PDF za tiskanje** per učenec, **brišeš posamičnega
+  anketiranca** (gumb »Izbriši« ob vsakem) in **iščeš po imenu** (polje za iskanje na vrhu,
+  živo filtrira).
 - **Uvozi podatke** (`/uvoz`) — izberi xlsx izvoz 1KA in uvozi neposredno v app (gumb v meniju).
 - **Razpored** (`/razpored`) — 5 podstrani (po terminih): za vsak termin seznam
   anketirancev z izbiro Dvorana + 2 stolpca **(Sejem / Delavnica)**. Radio klik nič ne pošlje;
@@ -54,6 +56,19 @@ stolpec na termin (v glavi prepoznavni po `14.00`, `14.35`, …).
 
 ---
 
+## Testi (smoke)
+
+Upravljajo s TESTNO SQLite bazo (`SSNJA_DB` → temp datoteka), prave
+`srednja_sola.db` se ne dotaknejo:
+
+```bash
+.venv/bin/python -m pytest tests/ -v
+```
+
+Testi krijejo: stran /ucenci vsebuje gumb za brisanje + polje za iskanje,
+`POST /izbrisi_ucenca` odstrani le enega anketiranca (ostali ostanejo),
+neznan id -> 303, /deviacije vsebuje gumb.
+
 ## Zagon (Linux / macOS)
 
 ```bash
@@ -97,10 +112,12 @@ static/          JS/CSS (popup, stil)
 - `GET /api/imeni?group=t1&value=14166362` — imena te izbire (JSON)
 - `GET /razpored` — 5 podstrani sejem/delavnica po terminih
 - `POST /spremeni_del` — nastavi sejem/delavnica za učenca v terminu
-- `POST /razpored_shrani` — masovno shrani vse razporeditve strani /razpored
+- `POST /spremeni` — shrani izbiro za učenca (iz /ucenci ali /deviacije)
+- `POST /izbrisi_ucenca` — izbriše enega anketiranca (odgovor) po id (gumb »Izbriši«)
 - `POST /izbrisi` — izbriše vse uporabnike (odgovore)
 - `GET /uvoz` — stran za uvoz xlsx; `POST /uvoz` — sprejme xlsx in uvozi
 - `POST /uvoz/seed` — razvojno: naloži demo podatke
+- `GET /ucenci` — vsebuje polje za iskanje po imenu (client-side) + gumb Izbriši ob vsaki kartici
 
 Vsi PDF-ji se gradijo **iz SQLite** (nič se ne ugiba) in se sinhronizirajo
 s podatki, ko spremeniš izbiro.

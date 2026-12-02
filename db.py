@@ -1,8 +1,10 @@
 import sqlite3
+import os
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-DB = BASE / "srednja_sola.db"
+# DB pot preko env (za teste) — privzeto srednja_sola.db ob modulu.
+DB = Path(os.environ.get("SSNJA_DB", str(BASE / "srednja_sola.db")))
 SCHEMA = BASE / "schema.sql"
 
 # Terminski zemljevid: za vsak termin opcije [(value_id, label, kategorija)]
