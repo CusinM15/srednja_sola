@@ -116,7 +116,7 @@
 
 <!-- LEVO SPODAJ: sticky števci -->
 <div class="counter-panel" id="counter-panel">
-  <h4>Razpored</h4>
+  <h4>Razpored — <span id="cnt-termin" class="term">{{ podstrani[0].termin }}</span></h4>
   <div class="row"><span>Sejem</span><span class="num sejem" id="cnt-sejem">0</span></div>
   <div class="row"><span>Delavnica</span><span class="num delavnica" id="cnt-delavnica">0</span></div>
   <div class="row"><span>Nedoločeni</span><span class="num c-muted" id="cnt-nedol">0</span></div>
@@ -126,12 +126,18 @@
 
 <script>
   // zavihek
+  // termin za vsak tab (iz templateja)
+  var termini = [];
+  {% for ps in podstrani %} termini.push("{{ ps.termin }}"); {% endfor %}
+
   document.querySelectorAll('.tabs button.tab').forEach(function(btn){
     btn.addEventListener('click', function(){
       document.querySelectorAll('.tabs button.tab').forEach(b=>b.classList.remove('active'));
       document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(btn.dataset.tab).classList.add('active');
+      document.getElementById('cnt-termin').textContent = termini[parseInt(btn.dataset.tab.slice(1))-1];
+      posodobiCounter();
     });
   });
 
@@ -145,13 +151,16 @@
 
   function posodobiCounter(){
     var sejem=0, delavnica=0, nedol=0;
-    // preveri dejansko stanje radio gumbov v DOM
-    document.querySelectorAll('#razpored-form input[type=radio]:checked').forEach(function(r){
+    // štej samo v TRENUTNO odprtem tabu (podstrani) + samo anketirance te strani
+    var aktivni = document.querySelector('#razpored-form .tabpanel.active');
+    if(!aktivni){ return; }
+    aktivni.querySelectorAll('input[type=radio]:checked').forEach(function(r){
       var v=r.value; if(v==='sejem')sejem++; else if(v==='delavnica')delavnica++;
     });
-    var radi = document.querySelectorAll('#razpored-form input[type=radio]').length;
-    var total = radi; // vsak učenec ima 2 radio (sejem+delavnica) -> učenjev = total/2
-    var ucencev = total / 2;
+    // vsak učenec ima 2 radio z istim name → eden je checked, drugi ne;
+    // število učencev = (število radio v aktivnem tabo)/2
+    var radi = aktivni.querySelectorAll('input[type=radio]').length;
+    var ucencev = radi / 2;
     nedol = ucencev - sejem - delavnica;
     document.getElementById('cnt-sejem').textContent = sejem;
     document.getElementById('cnt-delavnica').textContent = delavnica;
