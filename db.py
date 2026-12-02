@@ -186,11 +186,23 @@ def set_meta(kljuc, vrednost):
                   (kljuc, str(vrednost)))
 
 
-def kapaciteta():
+def kapaciteta(group=None):
+    """Kapaciteta (koliko učencev na dejavnost) za termin (group) ali privzeto."""
+    kljuc = f"kapaciteta_{group}" if group else "kapaciteta"
     try:
-        return int(get_meta("kapaciteta", ""))
+        return int(get_meta(kljuc, ""))
     except (TypeError, ValueError):
         return 0
+
+
+def set_kapaciteta(group, n):
+    kljuc = f"kapaciteta_{group}" if group else "kapaciteta"
+    set_meta(kljuc, max(0, n))
+
+
+def kapacitete_vse():
+    """dict group -> kapaciteta (0 = brez omejitve) za vse termine."""
+    return {tm["group"]: kapaciteta(tm["group"]) for tm in TERMIN_MAP}
 
 
 def crke_učenca(dels):
@@ -255,25 +267,7 @@ def legenda_po_terminu(group):
 
 
 def napolni_sejem_kapaciteta():
-    """Kjer število Sejem v terminu doseže kapaciteto, dodeli Sejem vsem
-    nedoločenim V TEG TERMINU. Vrne opis (termin -> št. dopolnjenih)."""
-    cap = kapaciteta()
-    if cap <= 0:
-        return {}
-    rezultat = {}
-    with get_conn() as c:
-        for tm in TERMIN_MAP:
-            g, dc = tm["group"], DELKOL[tm["group"]]
-            dv = GROUP_DVORANA[g]
-            n_sejem = c.execute(f"SELECT COUNT(*) FROM odgovori WHERE {g}=? AND {dc}='sejem'", (dv,)).fetchone()[0]
-            if n_sejem >= cap:
-                # vsi nedoločeni (del='' ali None ali prazno) v tem terminu -> sejem
-                ids = c.execute(
-                    f"SELECT id FROM odgovori WHERE {g}=? AND ({dc} IS NULL OR {dc}='')",
-                    (dv,)
-                ).fetchall()
-                for r in ids:
-                    c.execute(f"UPDATE odgovori SET {dc}='sejem' WHERE id=?", (r["id"],))
-                if ids:
-                    rezultat[tm["termin"]] = len(ids)
-    return rezultat
+    """(ni več avtomatske kontrole — ne kliče se prek UI; rezervirano za ročni klice)
+    Vrne prazen dict, da se več nič ne dodeli samodejno."""
+    return {}
+
