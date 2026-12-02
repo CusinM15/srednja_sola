@@ -20,6 +20,8 @@
   .btn.pdf { background:#fff; color:#c0392b; border-color:#c0392b; }
   .n.bad { color:#c0392b; font-weight:700; }
   .muted { color:#8a8f9b; }
+  .btn.del-one { color:#c0392b; border-color:#c0392b; background:#fff; }
+  .btn.del-one.armed { background:#c0392b; color:#fff; border-color:#c0392b; }
 </style>
 </head>
 <body>
@@ -47,6 +49,7 @@
             {% if it.ok %}✅{% else %}<span class="n bad">✗</span>{% endif %}</span>
         </h3>
         <a class="btn pdf" href="/pdf/ucenec/{{ it.id }}">📄 PDF — tiskanje</a>
+        <button type="button" class="btn del-one" data-oid="{{ it.id }}" data-ime="{{ it.ime }}" data-next="/deviacije">🗑 Izbriši</button>
       </div>
       <form method="post" action="/spremeni">
         <input type="hidden" name="oid" value="{{ it.id }}">
@@ -72,5 +75,33 @@
 </main>
 
 <script src="/static/app.js"></script>
+<script>
+  // Brisanje posameznega anketiranca: 1. klik = oboroži (confirm), 2. klik = izbriši.
+  (function(){
+    var armed=null, timer=null;
+    function reset(){
+      if(armed){ armed.classList.remove('armed'); armed.textContent='\uD83D\uDDD1 Izbri\u0161i'; armed=null; }
+      if(timer){ clearTimeout(timer); timer=null; }
+    }
+    document.querySelectorAll('.btn.del-one').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if(armed!==btn){
+          reset();
+          armed=btn; btn.classList.add('armed');
+          btn.textContent='\u26A0 RES izbri\u0161i '+btn.dataset.ime+'?';
+          timer=setTimeout(reset, 5000);
+          return;
+        }
+        var form=document.createElement('form');
+        form.method='post'; form.action='/izbrisi_ucenca'; form.style.display='none';
+        var i1=document.createElement('input'); i1.type='hidden'; i1.name='oid'; i1.value=btn.dataset.oid;
+        var i2=document.createElement('input'); i2.type='hidden'; i2.name='next'; i2.value=btn.dataset.next||'/deviacije';
+        form.appendChild(i1); form.appendChild(i2);
+        document.body.appendChild(form); form.submit();
+      });
+    });
+    window.addEventListener('click', function(e){ if(armed && !armed.contains(e.target)) reset(); });
+  })();
+</script>
 </body>
 </html>

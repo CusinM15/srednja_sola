@@ -25,6 +25,8 @@
   .delwarn { color:#c0392b; font-weight:600; font-size:13px; margin-right:10px; }
   .hidden { display:none; }
   .btn.danger.confirm { background:#c0392b; color:#fff; border-color:#c0392b; }
+  .btn.del-one { color:#c0392b; border-color:#c0392b; background:#fff; }
+  .btn.del-one.armed { background:#c0392b; color:#fff; border-color:#c0392b; }
 </style>
 </head>
 <body>
@@ -55,6 +57,7 @@
       </h3>
       <div class="acts">
         <a class="btn pdf" href="/pdf/ucenec/{{ it.id }}">📄 PDF — tiskanje</a>
+        <button type="button" class="btn del-one" data-oid="{{ it.id }}" data-ime="{{ it.ime }}">🗑 Izbriši</button>
       </div>
     </div>
     <form method="post" action="/spremeni">
@@ -104,6 +107,34 @@
       }
       f.submit();
     });
+  })();
+
+  (function(){
+    // Brisanje posameznega anketiranca: 1. klik = oboroži (confirm), 2. klik = izbriši.
+    var armed=null, timer=null;
+    function reset(){
+      if(armed){ armed.classList.remove('armed'); armed.textContent='🗑 Izbriši'; armed=null; }
+      if(timer){ clearTimeout(timer); timer=null; }
+    }
+    document.querySelectorAll('.btn.del-one').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if(armed!==btn){
+          reset();
+          armed=btn; btn.classList.add('armed');
+          btn.textContent='⚠ RES izbriši '+btn.dataset.ime+'?';
+          timer=setTimeout(reset, 5000);
+          return;
+        }
+        // potrdi — pošlji na /izbrisi_ucenca in nazaj na /ucenci
+        var form=document.createElement('form');
+        form.method='post'; form.action='/izbrisi_ucenca'; form.style.display='none';
+        var i1=document.createElement('input'); i1.type='hidden'; i1.name='oid'; i1.value=btn.dataset.oid;
+        var i2=document.createElement('input'); i2.type='hidden'; i2.name='next'; i2.value='/ucenci';
+        form.appendChild(i1); form.appendChild(i2);
+        document.body.appendChild(form); form.submit();
+      });
+    });
+    window.addEventListener('click', function(e){ if(armed && !armed.contains(e.target)) reset(); });
   })();
 </script>
 </body>

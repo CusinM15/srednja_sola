@@ -14,7 +14,7 @@ from urllib.parse import quote
 from db import (
     TERMIN_MAP, VALUE_LABEL, GROUP_OPTIONS, GROUP_DVORANA, get_conn,
     init_db as _init_db, vsi_odgovori, poisci_odgovor, posodobi_odgovor,
-    imena_za, set_del, izbrisi_vse, odgovori_za_dvorano,
+    imena_za, set_del, izbrisi_vse, izbrisi_enega, odgovori_za_dvorano,
     odgovori_za_dvorano_full, kapaciteta, set_meta,
     set_kapaciteta, kapacitete_vse,
 )
@@ -180,6 +180,15 @@ def razpored_kapaciteta(group: str = Form(...), n: int = Form(0)):
 def izbrisi(next: str = Form("/ucenci")):
     """Izbriše vse uporabnike (odgovore)."""
     izbrisi_vse()
+    return RedirectResponse(next, status_code=303)
+
+
+@app.post("/izbrisi_ucenca")
+def izbrisi_ucenca(oid: int = Form(...), next: str = Form("/ucenci")):
+    """Izbriše enega anketiranca (en odgovor) po id."""
+    izbrisi_enega(oid)
+    if next not in ("/ucenci", "/deviacije"):
+        next = "/ucenci"
     return RedirectResponse(next, status_code=303)
 
 

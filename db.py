@@ -161,6 +161,13 @@ def izbrisi_vse():
         c.execute("DELETE FROM odgovori")
 
 
+def izbrisi_enega(oid):
+    """Izbriše enega anketiranca (en odgovor) po id. Vrne True, če je obstajal."""
+    with get_conn() as c:
+        cur = c.execute("DELETE FROM odgovori WHERE id=?", (oid,))
+        return cur.rowcount > 0
+
+
 def odgovori_za_dvorano(group):
     """Vrne učence, ki so v terminu (group) izbrali Dvorana, z trenutnim razporedom."""
     col_del = {"t1":"del1","t2":"del2","t3":"del3","t4":"del4","t5":"del5"}[group]
