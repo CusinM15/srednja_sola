@@ -1,0 +1,47 @@
+* { box-sizing: border-box; }
+body { font-family: system-ui, "Segoe UI", sans-serif; margin: 0; background: #f5f6fa; color: #1f2430; }
+header { background: #fff; border-bottom: 1px solid #e3e6ef; padding: 14px 22px; }
+header h1 { margin: 0 0 8px; font-size: 20px; }
+nav a { margin-right: 18px; text-decoration: none; color: #555; font-weight: 500; }
+nav a.active { color: #0b5ed7; border-bottom: 2px solid #0b5ed7; padding-bottom: 4px; }
+.stat { margin-top: 10px; color: #444; }
+.stat b { font-size: 17px; }
+.stat .warn { color: #c0392b; font-weight: 700; margin-left: 6px; }
+.muted { color: #8a8f9b; }
+main { max-width: 980px; margin: 22px auto; padding: 0 18px; }
+
+section.termin { background: #fff; border: 1px solid #e3e6ef; border-radius: 10px; padding: 16px 18px; margin-bottom: 22px; }
+section.termin h2 { margin: 0 0 2px; font-size: 17px; }
+.vpras { margin: 0 0 10px; color: #8a8f9b; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #eef0f6; font-size: 14px; vertical-align: middle; }
+th { color: #8a8f9b; font-weight: 600; }
+.opt.sola { color: #143d; font-weight: 500; }
+.opt.dvorana { color: #0b5ed7; font-style: italic; }
+.tip { color: #8a8f9b; font-size: 12px; }
+.count { text-align: center; }
+.count .btn {
+  min-width: 46px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid #0b5ed7; background: #eaf1ff; color: #0b5ed7; font-weight: 700; font-size: 14px;
+}
+.count .btn:hover { background: #0b5ed7; color: #fff; }
+.count .zero { color: #ccc; }
+
+/* deviacije */
+table.devi tr.bad { background: #fff0ef; }
+table.devi tr.bad td:first-child, .n.bad { color: #c0392b; font-weight: 700; }
+table.devi .cell { font-size: 12px; color: #8a8f9b; }
+table.devi .n { text-align: center; font-weight: 700; }
+
+/* popup */
+.overlay { position: fixed; inset: 0; background: rgba(20,24,34,.45); z-index: 5; }
+.popup {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: min(480px, 92vw); max-height: 76vh; overflow: auto;
+  background: #fff; border-radius: 12px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); z-index: 6;
+}
+.popup .close { position: absolute; top: 10px; right: 14px; font-size: 18px; background: none; border: none; cursor: pointer; color: #8a8f9b; }
+.popup h3 { margin: 0 12px 6px 0; font-size: 16px; }
+.popup ul { margin: 8px 0 0; padding-left: 20px; }
+.popup li { padding: 2px 0; font-size: 14px; }
+.hidden { display: none; }

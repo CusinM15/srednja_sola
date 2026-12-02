@@ -1,0 +1,92 @@
+import sqlite3
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent
+DB = BASE / "srednja_sola.db"
+SCHEMA = BASE / "schema.sql"
+
+# Terminski zemljevid: za vsak termin opcije [(value_id, label, kategorija)]
+TERMIN_MAP = [
+    {
+        "termin": "14.00–14.30", "group": "t1",
+        "vprasanje": "Katero predstavitev izbereš v terminu 14.00–14.30?",
+        "options": [
+            ("14166347", "Srednja šola Jesenice (zdravstvenik, bolničar, vzgojitelj predšolskih otrok)", "sola"),
+            ("14166348", "Šolski center Škofja Loka (oblikovalec kovin, inštalater strojnih inštalacij, avtoserviser, strojni tehnik, tehniška gimnazija)", "sola"),
+            ("14166349", "Dvojezična zvezna trgovska akademija Celovec", "sola"),
+            ("14166362", "Dvorana (sejem / delavnica)", "dvorana"),
+        ],
+    },
+    {
+        "termin": "14.35–15.05", "group": "t2",
+        "vprasanje": "Katero predstavitev izbereš v terminu 14.35–15.05?",
+        "options": [
+            ("14166364", "Srednja šola Jesenice (pomočnik v tehnoloških procesih, mehatronik operater, strojni tehnik)", "sola"),
+            ("14166365", "Višja šola za gospodarske poklice Št. Peter (petletna višja šola, enoletna strokovna šola)", "sola"),
+            ("14166366", "Biotehniški center Naklo (strokovna gimnazija)", "sola"),
+            ("14166433", "Dvorana (sejem / delavnica)", "dvorana"),
+        ],
+    },
+    {
+        "termin": "15.10–15.40", "group": "t3",
+        "vprasanje": "Katero predstavitev izbereš v terminu 15.10–15.40?",
+        "options": [
+            ("14166434", "Gimnazija Jesenice (splošni in športni oddelek)", "sola"),
+            ("14166435", "Šolski center Škofja Loka (obdelovalec lesa, mizar, tapetnik, lesarski tehnik)", "sola"),
+            ("14166436", "Biotehniški center Naklo (pek, slaščičar, cvetličar, vrtnar, mesar, hortikulturni tehnik, kmetijsko-podjetniški tehnik, živilsko predelovalni tehnik, naravovarstveni tehnik, mehanik kmetijskih strojev)", "sola"),
+            ("14166443", "Dvorana (sejem / delavnica)", "dvorana"),
+        ],
+    },
+    {
+        "termin": "15.45–16.15", "group": "t4",
+        "vprasanje": "Katero predstavitev izbereš v terminu 15.45–16.15?",
+        "options": [
+            ("14166489", "Ekonomska gimnazija in srednja šola Radovljica (ekonomska gimnazija)", "sola"),
+            ("14166490", "Šolski center Kranj (računalniški tehnik, računalnikar, elektrikar, mehatronik operater, elektrotehnik, tehnik mehatronike)", "sola"),
+            ("14166491", "Srednješolski izobraževalni center Radovljica (pomočnik v biotehniki in oskrbi, gastronom hotelir, gastronomsko-turistični tehnik, kozmetični tehnik, farmacevtski tehnik)", "sola"),
+            ("14166493", "Dvorana (sejem / delavnica)", "dvorana"),
+        ],
+    },
+    {
+        "termin": "16.20–16.50", "group": "t5",
+        "vprasanje": "Katero predstavitev izbereš v terminu 16.20–16.50?",
+        "options": [
+            ("14166450", "Ekonomska gimnazija in srednja šola Radovljica (ekonomski tehnik, medijski tehnik)", "sola"),
+            ("14166451", "Šolski center Kranj (ekonomski tehnik, trgovec, administrator, frizer in frizerski tehnik, gradbeni tehnik, zdravstvena nega, polagalec keramičnih oblog, slikopleskar-črkoslikar, tesar, zidar, pomočnik pri tehnologiji gradnje)", "sola"),
+            ("14166452", "Šolski center Kranj (strokovna tehniška gimnazija)", "sola"),
+            ("14166464", "Dvorana (sejem / delavnica)", "dvorana"),
+        ],
+    },
+]
+
+VALUE_LABEL = {vid: (label, kat) for tm in TERMIN_MAP for vid, label, kat in tm["options"]}
+VALUE_CATEGORY = {vid: kat for tm in TERMIN_MAP for vid, label, kat in tm["options"]}
+
+
+def get_conn():
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with get_conn() as c:
+        c.executescript(SCHEMA.read_text(encoding="utf-8"))
+
+
+def _izpeljano(ch):
+    n = sum(1 for v in ch.values() if VALUE_CATEGORY.get(v) == "sola")
+    return n, (1 if n == 3 else 0)
+
+
+def vstavi_mnogo(rows):
+    """rows: iterable of (ime, {t1..t5:value_id}, transakcija)."""
+    with get_conn() as c:
+        for ime, ch, tx in rows:
+            n, ok = _izpeljano(ch)
+            c.execute(
+                """INSERT INTO odgovori(transakcija,ime,t1,t2,t3,t4,t5,n_skol,ok)
+                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                (tx, ime, ch.get("t1"), ch.get("t2"), ch.get("t3"),
+                 ch.get("t4"), ch.get("t5"), n, ok),
+            )

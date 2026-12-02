@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Srednja šola — pregled odgovorov</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Karierni sejem 2026 — pregled odgovorov</h1>
+  <nav>
+    <a class="active" href="/">Pregled po terminih</a>
+    <a href="/deviacije">Niso upoštevali ({{ dev }})</a>
+  </nav>
+  <div class="stat">
+    <span>Skupaj: <b>{{ total }}</b></span>
+    <span>Pravilni (3 šole): <b>{{ ok }}</b></span>
+    <span class="warn">{{ dev }} ✗</span>
+  </div>
+</header>
+
+<main>
+  {% for tm in per_termin %}
+  <section class="termin" data-group="{{ tm.group }}">
+    <h2>{{ tm.termin }}</h2>
+    <p class="vpras">{{ tm.vprasanje }}</p>
+    <table>
+      <thead><tr><th>Izbira</th><th class="tip">Tip</th><th style="width:110px">Št.</th></tr></thead>
+      <tbody>
+      {% for cell in tm.cells %}
+        <tr>
+          <td>
+            <span class="opt {{ 'dvorana' if cell.kategorija=='dvorana' else 'sola' }}">
+              {{ cell.label }}
+            </span>
+          </td>
+          <td class="tip">{{ 'Dvorana' if cell.kategorija=='dvorana' else 'Šola' }}</td>
+          <td class="count">
+            {% if cell.stevilo > 0 %}
+            <button class="btn"
+                    data-group="{{ tm.group }}"
+                    data-value="{{ cell.value }}"
+                    onclick="odpriPopup(this)">{{ cell.stevilo }}</button>
+            {% else %}
+            <span class="zero">0</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</main>
+
+<!-- POPUP -->
+<div id="overlay" class="overlay hidden"></div>
+<div id="popup" class="popup hidden">
+  <button class="close" onclick="zapriPopup()">✕</button>
+  <h3 id="popup-title"></h3>
+  <p id="popup-sub" class="muted"></p>
+  <ul id="popup-list"></ul>
+  <p id="popup-empty" class="muted">Ni odgovorov.</p>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niso upoštevali — Karierni sejem</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Karierni sejem 2026 — odstopanja</h1>
+  <nav>
+    <a href="/">Pregled po terminih</a>
+    <a class="active" href="/deviacije">Niso upoštevali</a>
+  </nav>
+  <p class="stat muted">Rdeče označeni so izbrali več ali manj kot 3 predstavitve šol.</p>
+</header>
+
+<main>
+  {% if items|length == 0 %}
+    <p class="muted">Vsi anketiranci so upoštevali pravilo (točno 3 predstavitve).</p>
+  {% else %}
+  <table class="devi">
+    <thead>
+      <tr><th>Ime in priimek</th><th>Št. predstavitev</th>
+        {% for tm in TERMIN_MAP %}<th>{{ tm.termin }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+    {% for it in items %}
+      <tr class="{{ 'bad' if it.n_skol != 3 else '' }}">
+        <td>{{ it.ime }}</td>
+        <td class="n {{ 'bad' if it.n_skol != 3 else '' }}">{{ it.n_skol }}</td>
+        {% for tm in TERMIN_MAP %}
+          <td class="cell" title="{{ it.ch[tm.group] }}">{{ it.ch[tm.group] }}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
