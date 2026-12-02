@@ -10,6 +10,10 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 from db import TERMIN_MAP, VALUE_LABEL, get_conn
+from db import init_db as _init_db
+
+# Na svežem klonu (ali če srednja_sola.db manjka) zagotovi shemo ob zagonu.
+_init_db()
 from importer import import_data, preberi_json
 
 BASE = Path(__file__).resolve().parent
