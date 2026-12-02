@@ -1,42 +1,100 @@
-"""Generiranje PDF-jev z reportlab (čisto Python, tudi Windows).
+"""Generiranje PDF-jev z reportlab (čisto Python, tudi Windows) — UTF-8.
 
 Funkcije:
   pdf_termin(group, value)  -> PDF seznam IMEN, ki so v terminu izbrali to izbiro
   pdf_ucenec(odgovor)       -> PDF osebnega načrta za TISKANJE (per učenec)
 
 Vsi podatki se berejo iz SQLite (db.py) — nič se ne ugiba.
+
+UTF-8: reportlab vgrajeni fonti (Helvetica) ne podpirajo slovenskih čark
+(č, š, ž). Zato registriramo pravi TTF font (DejaVuSans / Noto / Arial), ki
+podpira Unicode, in ga uporabimo v celotnem dokumentu.
 """
 import io
+from pathlib import Path
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.enums import TA_LEFT
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 
-from db import TERMIN_MAP, VALUE_LABEL, GROUP_OPTIONS, imena_za, poisci_odgovor
+from db import TERMIN_MAP, VALUE_LABEL, imena_za, poisci_odgovor
+
+# ---------------------------------------------------------------------------
+# UTF-8 font (TTF)
+# ---------------------------------------------------------------------------
+_FONT_NAME = "BaseFont"
+_PREFERRED_FONTS = [
+    "DejaVuSans.ttf",           # Linux (dejavu)
+    "NotoSans-Regular.ttf",     # Linux (noto), tudi latin-ext
+    "arial.ttf",                # Windows
+    "calibri.ttf",              # Windows
+    "segoeui.ttf",              # Windows
+]
+#  Path iskemo: Linux /usr/share/fonts (recursive), Windows C:/Windows/Fonts
+_SEARCH_ROOTS = [
+    Path("/usr/share/fonts"),
+    Path("C:/Windows/Fonts"),
+    Path("/Library/Fonts"),
+]
+
+
+def _registriraj_font():
+    """Poišče prvi razpoložljiv TTF (ali DejaVuSans Conditional fallback)
+    in ga registrira kot `_FONT_NAME`. Če nič ni najdeno, ostane Helvetica."""
+    global _FONT_NAME
+    candidates = set(_PREFERRED_FONTS)
+    for root in _SEARCH_ROOTS:
+        if not root.exists():
+            continue
+        for ttf in root.rglob("*.ttf"):
+            if ttf.name in candidates or ttf.name.lower().startswith("dejavusans"):
+                try:
+                    pdfmetrics.registerFont(TTFont(_FONT_NAME, str(ttf)))
+                    # poševni/odebeljeni kot fonti (fallback na samega)
+                    return _FONT_NAME
+                except Exception:
+                    continue
+    # fallback: reportlab vgrajeni
+    return "Helvetica"
+
+
+FONT = _registriraj_font()
 
 
 def _styles():
     s = getSampleStyleSheet()
-    body = ParagraphStyle("Body", parent=s["Normal"], fontSize=10, leading=14)
-    h2 = ParagraphStyle("H2", parent=s["Heading2"], fontSize=13, spaceAfter=6)
-    small = ParagraphStyle("Small", parent=s["Normal"], fontSize=9, leading=12, textColor=colors.HexColor("#666"))
+    body = ParagraphStyle("Body", parent=s["Normal"], fontSize=10, leading=14, fontName=FONT)
+    h2 = ParagraphStyle("H2", parent=s["Heading2"], fontSize=13, spaceAfter=6, fontName=FONT)
+    small = ParagraphStyle("Small", parent=s["Normal"], fontSize=9, leading=12,
+                           textColor=colors.HexColor("#666"), fontName=FONT)
     return body, h2, small
 
 
+# ---------------------------------------------------------------------------
+# pomočne
+# ---------------------------------------------------------------------------
 def _vd_label(value):
     if value and value in VALUE_LABEL:
         return VALUE_LABEL[value][0]
     return str(value or "—")
 
 
-def pdf_termin(group, value, ime_izbira=None):
-    """PDF seznam imen za eno izbiro v enem terminu."""
+def _nov_doc():
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4,
                             topMargin=18*mm, bottomMargin=18*mm,
                             leftMargin=18*mm, rightMargin=18*mm)
+    return buf, doc
+
+
+# ---------------------------------------------------------------------------
+# PDF: imena po terminu
+# ---------------------------------------------------------------------------
+def pdf_termin(group, value, ime_izbira=None):
+    buf, doc = _nov_doc()
     body, h2, small = _styles()
     tm = next((t for t in TERMIN_MAP if t["group"] == group), None)
     termin = tm["termin"] if tm else group
@@ -55,16 +113,11 @@ def pdf_termin(group, value, ime_izbira=None):
     return buf
 
 
+# ---------------------------------------------------------------------------
+# PDF: osebni načrt per učenec (za tiskanje)
+# ---------------------------------------------------------------------------
 def pdf_ucenec(odgovor, dodatni_podatki=None):
-    """PDF osebnega načrta za TISKANJE (per učenec). Bere iz DB.
-
-    dodatni_podatki: rezervirano za nadgradnje (razred, mentor, datum …)
-    — trenutno neobvezno; bazo širimo kasneje.
-    """
-    buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4,
-                            topMargin=18*mm, bottomMargin=18*mm,
-                            leftMargin=18*mm, rightMargin=18*mm)
+    buf, doc = _nov_doc()
     body, h2, small = _styles()
     story = []
     story.append(Paragraph("Osebni načrt — Karierni sejem 2026", h2))
@@ -80,13 +133,16 @@ def pdf_ucenec(odgovor, dodatni_podatki=None):
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eef")),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bbb")),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTNAME", (0, 0), (-1, 0), FONT),
+        ("FONTNAME", (0, 1), (-1, -1), FONT),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#fafafa")]),
     ]))
     story.append(t)
     story.append(Spacer(1, 5*mm))
     story.append(Paragraph("Ob preostalih terminih je učenec obiskal sejem oz. delavnico (termin določi pedagoginja).", small))
+    story.append(Spacer(1, 8*mm))
+    story.append(Paragraph("Sestavi geslo iz dobljenih črk na sejmu: ________________", body))
     doc.build(story)
     buf.seek(0)
     return buf

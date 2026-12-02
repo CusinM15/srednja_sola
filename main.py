@@ -67,9 +67,10 @@ def index(request: Request):
 @app.get("/deviacije")
 def deviacije(request: Request):
     c = get_conn()
-    rows = c.execute("SELECT ime, n_skol, t1, t2, t3, t4, t5 FROM odgovori WHERE ok=0 ORDER BY n_skol, ime").fetchall()
-    items = [{"ime": r["ime"], "n_skol": r["n_skol"], "ch": {g: r[g] for g in ["t1","t2","t3","t4","t5"]}} for r in rows]
-    return templates.TemplateResponse(request, "deviacije.html", {"items": items})
+    rows = c.execute("SELECT id, ime, n_skol, t1, t2, t3, t4, t5 FROM odgovori WHERE ok=0 ORDER BY n_skol, ime").fetchall()
+    items = [{"id": r["id"], "ime": r["ime"], "n_skol": r["n_skol"],
+              "ch": {g: r[g] for g in ["t1","t2","t3","t4","t5"]}} for r in rows]
+    return templates.TemplateResponse(request, "deviacije.html", {"items": items, "TERMIN_MAP": TERMIN_MAP})
 
 
 @app.get("/ucenci")
@@ -99,6 +100,7 @@ def spremeni(
     oid: int = Form(...),
     t1: str = Form(""), t2: str = Form(""), t3: str = Form(""),
     t4: str = Form(""), t5: str = Form(""),
+    next: str = Form("/ucenci"),
 ):
     # Združi z obstoječo vrstico, da neoddana polja ohranijo staro vrednost
     obst = poisci_odgovor(oid)
@@ -107,7 +109,10 @@ def spremeni(
     ch = {g: ({"t1": t1, "t2": t2, "t3": t3, "t4": t4, "t5": t5}[g] or obst[g])
           for g in ["t1", "t2", "t3", "t4", "t5"]}
     posodobi_odgovor(oid, ch)
-    return RedirectResponse("/ucenci", status_code=303)
+    # vrni se na stran, s katere je bilo urediti (next) — če ni dopustno, /ucenci
+    if next not in ("/ucenci", "/deviacije"):
+        next = "/ucenci"
+    return RedirectResponse(next, status_code=303)
 
 
 @app.post("/uvoz/seed")
