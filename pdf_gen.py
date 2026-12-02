@@ -124,12 +124,14 @@ def pdf_termin(group, value, ime_izbira=None):
 
         def pod_tabela(naslov, color, sez):
             story.append(Paragraph(f"{naslov} — <b>{len(sez)}</b>", body))
-            data = [["#", "Ime in priimek"]] + [[i, ime] for i, ime in enumerate(sez, 1)]
-            t = Table(data, colWidths=[12*mm, 160*mm])
+            cell = ParagraphStyle("C", parent=body, fontSize=10, leading=13, wordWrap="LTR")
+            hcell = ParagraphStyle("HC", parent=body, fontSize=10, leading=13, textColor=colors.HexColor("#333"))
+            data = [[Paragraph("#", hcell), Paragraph("Ime in priimek", hcell)]] + \
+                    [[Paragraph(str(i), cell), Paragraph(ime, cell)] for i, ime in enumerate(sez, 1)]
+            t = Table(data, colWidths=[12*mm, 160*mm], repeatRows=1)
             t.setStyle(TableStyle([
                 ("BACKGROUND", (0, 0), (-1, 0), color),
                 ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#bbb")),
-                ("FONTNAME", (0, 0), (-1, -1), FONT),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ]))
             story.append(t)
@@ -161,7 +163,10 @@ def _ucenec_story(odgovor, dodatni_podatki=None):
     story.append(Spacer(1, 4*mm))
 
     delmap = {"t1":"del1","t2":"del2","t3":"del3","t4":"del4","t5":"del5"}
-    data = [["Termin", "Izbira"]]
+    cell = ParagraphStyle("Cell", parent=body, fontSize=10, leading=13, wordWrap="LTR")
+    hcell = ParagraphStyle("HCell", parent=body, fontSize=10, leading=13, fontName=FONT,
+                           textColor=colors.HexColor("#333"))
+    data = [[Paragraph("Term in", hcell), Paragraph("Izbira", hcell)]]
     for tm in TERMIN_MAP:
         g = tm["group"]
         val = odgovor[g]
@@ -169,19 +174,19 @@ def _ucenec_story(odgovor, dodatni_podatki=None):
         if kat == "dvorana":
             delv = odgovor[delmap[g]] if delmap[g] in odgovor.keys() else None
             if delv == "sejem":
-                data.append([tm["termin"], "🎪 Sejem"])
+                izb = "🎪 Sejem"
             elif delv == "delavnica":
-                data.append([tm["termin"], "🎨 Delavnica"])
+                izb = "🎨 Delavnica"
             else:
-                data.append([tm["termin"], "Dvorana (sejem / delavnica — ni določeno)"])
+                izb = "Dvorana (sejem / delavnica — ni določeno)"
         else:
-            data.append([tm["termin"], _vd_label(val)])
-    t = Table(data, colWidths=[40*mm, 135*mm])
+            izb = _vd_label(val)
+        # Paragraph v celici varno vije dolga imena šol znotraj stolpca (več vrstic)
+        data.append([Paragraph(str(tm["termin"]), cell), Paragraph(izb, cell)])
+    t = Table(data, colWidths=[40*mm, 135*mm], repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eef")),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bbb")),
-        ("FONTNAME", (0, 0), (-1, 0), FONT),
-        ("FONTNAME", (0, 1), (-1, -1), FONT),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#fafafa")]),
     ]))

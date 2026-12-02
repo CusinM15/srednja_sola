@@ -115,7 +115,7 @@ def vsi_odgovori():
     """Vrne vse odgovore (vrstice) za izpis/urejanje."""
     with get_conn() as c:
         return c.execute(
-            "SELECT id, ime, t1,t2,t3,t4,t5, n_skol, ok FROM odgovori ORDER BY ime"
+            "SELECT id, ime, t1,t2,t3,t4,t5, n_skol, ok, del1,del2,del3,del4,del5 FROM odgovori ORDER BY ime"
         ).fetchall()
 
 
