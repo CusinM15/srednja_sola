@@ -157,51 +157,20 @@ def pdf_termin(group, value, ime_izbira=None):
 
 
 def pdf_vsi_termini():
-    """PDF z VSIH 5 termini — vsak termin na svoji strani; vse šolske izbire,
-    pri Dvorani pa Sejem/Delavnica vsaka na svoji strani."""
+    """PDF z VSIH 5 termini — vsaka izbira/tabela (tudi šole) na SVOJI strani.
+    Za vsak termin: za vsako opcijo vra _termin_story + PageBreak pred naslednjo.
+    (Dvorana v _termin_story že sama loči Sejem/Delavnica na dve strani.)"""
     buf, doc = _nov_doc()
     story = []
-    body, h2, small = _styles()
-    for i, tm in enumerate(TERMIN_MAP):
-        if i > 0:
-            story.append(PageBreak())
+    prvi = True
+    for tm in TERMIN_MAP:
         g = tm["group"]
-        story.append(Paragraph(f"{tm['termin']} — vse izbire", h2))
-
-        # šole: vsaka v svojem bloku (naslov + seznam imen)
         for vid, vlabel, vkat in tm["options"]:
-            if vkat == "dvorana":
-                continue  # dvorana pride spodaj s ločenimi stranmi
-            story.append(Spacer(1, 3*mm))
-            imena = imena_za(g, vid)
-            story.append(Paragraph(f"🏫 <b>{vlabel}</b> — {len(imena)}", body))
-            for j, ime in enumerate(imena, 1):
-                story.append(Paragraph(f"{j}. {ime}", body))
-
-        # Dvorana: Sejem stran + Delavnica stran
-        dv = GROUP_DVORANA.get(g)
-        rows = odgovori_za_dvorano(g)
-        sejem = [r["ime"] for r in rows if r["del"] == "sejem"]
-        delav = [r["ime"] for r in rows if r["del"] == "delavnica"]
-
-        def pod_tabela(naslov, color, sez):
-            story.append(PageBreak())
-            story.append(Paragraph(f"{tm['termin']} — {naslov}", h2))
-            story.append(Paragraph(f"Izbira: <b>{naslov}</b>", body))
-            cell = ParagraphStyle("C", parent=body, fontSize=10, leading=13, wordWrap="LTR")
-            hcell = ParagraphStyle("HC", parent=body, fontSize=10, leading=13, textColor=colors.HexColor("#333"))
-            data = [[Paragraph("#", hcell), Paragraph("Ime in priimek", hcell)]] + \
-                    [[Paragraph(str(i), cell), Paragraph(ime, cell)] for i, ime in enumerate(sez, 1)]
-            t = Table(data, colWidths=[12*mm, 168*mm], repeatRows=1)
-            t.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), color),
-                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#bbb")),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ]))
-            story.append(t)
-
-        pod_tabela("🎪 Sejem", colors.HexColor("#d9f2e2"), sejem)
-        pod_tabela("🎨 Delavnica", colors.HexColor("#fde3e0"), delav)
+            if not prvi:
+                story.append(PageBreak())
+            prvi = False
+            # _termin_story za eno izbiro; za Dvorano not se PageBreak med Sejem/Delavnica
+            story.extend(_termin_story(g, vid, ime_izbira=vlabel))
     doc.build(story)
     buf.seek(0)
     return buf
