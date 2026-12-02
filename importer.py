@@ -127,19 +127,22 @@ def preberi_xlsx(path):
     wb = load_workbook(path, data_only=True, read_only=True)
     ws = wb.active
 
-    # razberemo header vrstico: prva vrstica, ki vsebuje termin (14.00...) ali 'ime'
+    # 1KA izvoz ima 2 vrstični header: R0=Q1.., R1=besedila vprašanj.
+    # Header je vrstica, ki vsebuje termin (14.00...) ALI ime vprašanja.
     header = None
-    header_rows = []
-    for row in ws.iter_rows(values_only=True):
+    header_1based = 0   # (1-based) vrstica headerja
+    all_rows = list(ws.iter_rows(values_only=True))
+    for i, row in enumerate(all_rows):
         joined = " ".join(str(c) for c in row if c is not None).lower()
-        header_rows.append(row)
-        if any(x in joined for x in ["14.00", "14.35", "15.10", "14,00"]) or "ime" in joined:
-            header = row
-            break
+        if any(x in joined for x in ["14.00", "14.35", "15.10", "14,00"]) or \
+           any("predstavitev izbere" in joined or v in joined for v in ["14.00-14.30", "14.00–14.30", "14.00"]):
+            if "ime" in joined or "predstavitev" in joined or "termin" in joined:
+                header = row
+                header_1based = i + 1  # openpyxl je 1-based
+                break
     if header is None:
         return []
 
-    # v nekaterih izvozih je ime v prvem stolpcu, termini so z glavo '14.00 – 14.30'
     gi = {g: None for g in GMAP.values()}
     name_idx = None
     for i, h in enumerate(header):
@@ -148,9 +151,26 @@ def preberi_xlsx(path):
             gi[g] = i
         if je_ime_stolpec(h):
             name_idx = i
-    if name_idx is None:
-        # poišči stolpec z veljavnimi imeni (2. vrstica) — fallback: stolpec 0
-        name_idx = 0
+    if name_idx is None and header and len(header) > 0:
+        # stolpec 0 naj bi bil ime; preveri na prvi podatkovni vrstici
+        first_data = all_rows[header_1based] if header_1based < len(all_rows) else (None,)
+        if first_data and first_data[0] and isinstance(first_data[0], str):
+            name_idx = 0
+
+    rows = []
+    for row in all_rows[header_1based:]:
+        if not row or not any(c is not None for c in row):
+            continue
+        ime = str(row[name_idx]).strip() if name_idx is not None and name_idx < len(row) and row[name_idx] else ""
+        if not ime:
+            continue
+        chraw = {}
+        for g, idx in gi.items():
+            if idx is not None and idx < len(row) and row[idx] is not None:
+                chraw[g] = row[idx]
+        if chraw:
+            rows.append((ime, normaliziraj_ch(chraw), None))
+    return rows
 
     rows = []
     for row in ws.iter_rows(min_row=2, values_only=True):
