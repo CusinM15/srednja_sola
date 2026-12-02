@@ -170,3 +170,105 @@ def odgovori_za_dvorano(group):
             f"SELECT id, ime, {col_del} AS del FROM odgovori WHERE {group}=? ORDER BY ime",
             (dv,)
         ).fetchall()
+
+
+# ---------------- meta (nastavitve) ----------------
+def get_meta(kljuc, privzeto=None):
+    with get_conn() as c:
+        r = c.execute("SELECT vrednost FROM meta WHERE kljuc=?", (kljuc,)).fetchone()
+        return r["vrednost"] if r else privzeto
+
+
+def set_meta(kljuc, vrednost):
+    with get_conn() as c:
+        c.execute("INSERT INTO meta(kljuc,vrednost) VALUES(?,?) "
+                  "ON CONFLICT(kljuc) DO UPDATE SET vrednost=excluded.vrednost",
+                  (kljuc, str(vrednost)))
+
+
+def kapaciteta():
+    try:
+        return int(get_meta("kapaciteta", ""))
+    except (TypeError, ValueError):
+        return 0
+
+
+def crke_učenca(dels):
+    """Vrne (crke, barva) za učenca glede na delež dodelitev del1..del5.
+    dels: list vrednosti ('sejem'|'delavnica'|None) v vrstnem redu t1..t5.
+    Barva: SS=rdeče, DD=vijolično, SD/DS=zeleno, nič=sivo."""
+    sejem = dels.count("sejem")
+    delavnica = dels.count("delavnica")
+    if sejem == 0 and delavnica == 0:
+        return "", "siva"
+    # sestavi črke do 2 (vrstni red t1..t5)
+    crke = ""
+    for d in dels:
+        if len(crke) >= 2:
+            break
+        if d == "sejem":
+            crke += "S"
+        elif d == "delavnica":
+            crke += "D"
+    if sejem > 0 and delavnica == 0:
+        return crke, "rdeča"
+    if delavnica > 0 and sejem == 0:
+        return crke, "vijolična"
+    return crke, "zelena"
+
+
+# ---------------- razpored: učenec + vse del (za črke/barve/legendo) ----------------
+DELKOL = {"t1":"del1","t2":"del2","t3":"del3","t4":"del4","t5":"del5"}
+
+
+def odgovori_za_dvorano_full(group):
+    """Učence z Dvorana v terminu (group), z vsemi del1..del5 (za črke)."""
+    dv = GROUP_DVORANA.get(group)
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id, ime, del1, del2, del3, del4, del5, "
+            f"{DELKOL[group]} AS del FROM odgovori WHERE {group}=? ORDER BY ime",
+            (dv,)
+        ).fetchall()
+    out = []
+    for r in rows:
+        dels = [r[d] for d in ["del1","del2","del3","del4","del5"]]
+        crke, barva = crke_učenca(dels)
+        out.append({"id": r["id"], "ime": r["ime"], "del": r["del"],
+                    "crke": crke, "barva": barva})
+    return out
+
+
+def legenda_po_terminu(group):
+    """Števila po barvah/črkah za učence tega termina (Dvorana)."""
+    items = odgovori_za_dvorano_full(group)
+    ss = sum(1 for i in items if i["barva"] == "rdeča")
+    dd = sum(1 for i in items if i["barva"] == "vijolična")
+    mešano = sum(1 for i in items if i["barva"] == "zelena")   # SD / DS
+    siva = sum(1 for i in items if i["barva"] == "siva")
+    return {"ss": ss, "dd": dd, "mesano": mešano, "siva": siva, "skupaj": len(items)}
+
+
+def napolni_sejem_kapaciteta():
+    """Kjer število Sejem v terminu doseže kapaciteto, dodeli Sejem vsem
+    nedoločenim V TEG TERMINU. Vrne opis (termin -> št. dopolnjenih)."""
+    cap = kapaciteta()
+    if cap <= 0:
+        return {}
+    rezultat = {}
+    with get_conn() as c:
+        for tm in TERMIN_MAP:
+            g, dc = tm["group"], DELKOL[tm["group"]]
+            dv = GROUP_DVORANA[g]
+            n_sejem = c.execute(f"SELECT COUNT(*) FROM odgovori WHERE {g}=? AND {dc}='sejem'", (dv,)).fetchone()[0]
+            if n_sejem >= cap:
+                # vsi nedoločeni (del='' ali None ali prazno) v tem terminu -> sejem
+                ids = c.execute(
+                    f"SELECT id FROM odgovori WHERE {g}=? AND ({dc} IS NULL OR {dc}='')",
+                    (dv,)
+                ).fetchall()
+                for r in ids:
+                    c.execute(f"UPDATE odgovori SET {dc}='sejem' WHERE id=?", (r["id"],))
+                if ids:
+                    rezultat[tm["termin"]] = len(ids)
+    return rezultat

@@ -6,51 +6,65 @@
 <title>Razpored — Karierni sejem</title>
 <link rel="stylesheet" href="/static/style.css">
 <style>
-  body { padding-bottom: 220px; } /* prostor za fiksirano dno */
-  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
-  .tabs button.tab {
-    padding:10px 16px; border:1px solid #ccd; border-radius:8px; background:#fff; cursor:pointer;
-    font-size:14px; font-weight:600; color:#444;
+  body { padding-bottom: 220px; }
+  .wrap { display:flex; gap:18px; align-items:flex-start; }
+  main { position:relative; }
+
+  /* LEGENDA — levo, fixed */
+  .legend {
+    position:fixed; left:14px; top:120px; z-index:999; width:200px;
+    background:#fff; border:1px solid #cdd3e0; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.12);
+    padding:14px; font-size:13px;
   }
+  .legend h4 { margin:0 0 8px; font-size:12px; text-transform:uppercase; color:#7a8194; }
+  .legend .lv { display:flex; align-items:center; gap:8px; padding:3px 0; }
+  .legend .sw { width:14px; height:14px; border-radius:4px; border:1px solid #ccc; display:inline-block; }
+  .legend .cnt { margin-left:auto; font-weight:700; }
+  .sw.rdeca { background:#e74c3c; }
+  .sw.vijolicna { background:#8e44ad; }
+  .sw.zelena { background:#27ae60; }
+  .sw.siva { background:#bdc3c7; }
+
+  /* content se umakne legende */
+  .body { margin-left:230px; }
+
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
+  .tabs button.tab { padding:9px 14px; border:1px solid #ccd; border-radius:8px; background:#fff; cursor:pointer; font-size:14px; font-weight:600; color:#444; }
   .tabs button.tab.active { background:#0b5ed7; color:#fff; border-color:#0b5ed7; }
   .tabpanel { display:none; }
   .tabpanel.active { display:block; }
+
+  /* kapaciteta — vrhu */
+  .kap { background:#f0f4ff; border:1px solid #c9d6f5; border-radius:10px; padding:12px 16px; margin:12px 0 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .kap label { font-weight:600; font-size:14px; }
+  .kap input { width:90px; padding:7px 10px; font-size:14px; border:1px solid #bbcf; border-radius:8px; text-align:center; }
+  .kap .btn { padding:8px 14px; }
+  .kap .hint { color:#0a7a34; font-weight:600; font-size:13px; }
+
   table.rp { border-collapse:collapse; width:100%; background:#fff; border:1px solid #e3e6ef; border-radius:8px; }
-  table.rp th, table.rp td { border-bottom:1px solid #eef0f6; padding:8px 12px; text-align:left; font-size:14px; }
+  table.rp th, table.rp td { border-bottom:1px solid #eef0f6; padding:7px 12px; text-align:left; font-size:14px; }
   table.rp th { background:#f2f4fb; color:#555; }
   table.rp td.rad { text-align:center; }
-  label.opt { display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border:1px solid #e3e6ef; border-radius:20px; cursor:pointer; background:#fff; user-select:none; }
+  tr.nedol { background:#fff8e1; box-shadow: inset 3px 0 0 #f6c445; }
+  td.ime { vertical-align:middle; }
+  .letters { display:inline-block; margin-left:8px; padding:2px 8px; border-radius:12px; font-weight:800; font-size:12px; }
+  .letters.ss { background:#e74c3c; color:#fff; }
+  .letters.dd { background:#8e44ad; color:#fff; }
+  .letters.mesano { background:#27ae60; color:#fff; }
+  .letters.siva { background:#bdc3c7; color:#444; }
+
+  label.opt { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border:1px solid #e3e6ef; border-radius:20px; cursor:pointer; background:#fff; user-select:none; }
   label.opt input { margin:0; }
-  label.opt.sejem-sel  { background:#e7f6ec; border-color:#2e9e5b; }
+  label.opt.sejem-sel { background:#e7f6ec; border-color:#2e9e5b; }
   label.opt.delavnica-sel { background:#fdebe8; border-color:#c0392b; }
   .empty { color:#8a8f9b; padding:14px; background:#fff; border:1px solid #eef0f6; border-radius:8px; }
-  /* Nedoločeni — rumena vrstica, da se ločijo */
-  tr.nedol { background:#fff8e1; box-shadow: inset 3px 0 0 #f6c445; }
-  tr.nedol td { background:transparent; }
-  td.ime .badge { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:600; color:#7a5c00; background:#f6e27a; }
-  tr.nedol td:first-child { font-weight:600; color:#7a5c00; }
   .btn { padding:8px 14px; border-radius:8px; cursor:pointer; border:1px solid #0b5ed7; background:#eaf1ff; color:#0b5ed7; font-weight:600; font-size:14px; }
   .btn.primary { background:#0b5ed7; color:#fff; border-color:#0b5ed7; }
-  .btn.danger { border-color:#c0392b; background:#fff; color:#c0392b; }
-  .btn:hover { filter:brightness(0.96); }
+  .hint-block { margin:10px 0; padding:10px 14px; border-radius:8px; font-weight:600; }
+  .hint-ok { background:#e7f6ec; color:#0a7a34; border:1px solid #8fd6a9; }
 
-  /* Levo spodaj — fiksirana plošča števcev (vedno vidna ob scrollu) */
-  .counter-panel {
-    position:fixed; left:14px; bottom:14px; z-index:1000;
-    background:#fff; border:1px solid #cdd3e0; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.15);
-    padding:14px 18px; min-width:230px;
-  }
-  .counter-panel h4 { margin:0 0 8px; font-size:12px; text-transform:uppercase; color:#7a8194; letter-spacing:.5px; }
-  .counter-panel .row { display:flex; justify-content:space-between; gap:16px; font-size:14px; padding:3px 0; }
-  .counter-panel .num { font-weight:700; }
-  .c-muted { color:#7a8194; }
-
-  /* Dno: shrani izbiro */
-  .savebar {
-    position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:1000;
-    display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #cdd3e0;
-    border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.15); padding:12px 18px;
-  }
+  /* dno */
+  .savebar { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:1000; display:flex; gap:10px; align-items:center; background:#fff; border:1px solid #cdd3e0; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.15); padding:12px 18px; }
   .savebar .msg { color:#0a7a34; font-weight:600; font-size:13px; }
   .hidden { display:none; }
 </style>
@@ -65,129 +79,126 @@
     <a class="active" href="/razpored">Razpored</a>
     <a href="/uvoz">Uvozi podatke</a>
   </nav>
-  <p class="stat muted">Izberi Sejem/Delavnica za vsakega — klik na radio nič ne pošlje, spodaj izberi <b>»Shrani izbiro«</b>, da shraniš vse naenkrat.</p>
+  <p class="stat muted">Za vsak termin določi Sejem/Delavnica. Vsak učenec je lahko na dejavnosti največ 2× (črki zraven imena).</p>
 </header>
 
-<main>
-  <div class="tabs">
-    {% for ps in podstrani %}
-    <button type="button" class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}">{{ ps.termin }}</button>
-    {% endfor %}
+<div class="wrap">
+  <!-- LEGENDA levo -->
+  <div class="legend">
+    <h4>Legenda (ta termin)</h4>
+    <div class="lv"><span class="sw siva"></span>Siva — brez dodelitve <span class="cnt" id="lg-siva">0</span></div>
+    <div class="lv"><span class="sw rdeca"></span>SS — vse Sejem <span class="cnt" id="lg-ss">0</span></div>
+    <div class="lv"><span class="sw vijolicna"></span>DD — vse Delavnica <span class="cnt" id="lg-dd">0</span></div>
+    <div class="lv"><span class="sw zelena"></span>MD — mešano (SD/DS) <span class="cnt" id="lg-mesano">0</span></div>
+    <hr>
+    <div class="lv"><b>Skupaj</b> <span class="cnt" id="lg-total">0</span></div>
   </div>
 
-  <form id="razpored-form" action="/razpored_shrani" method="post"
-        onsubmit="event.preventDefault(); razporedShrani();">
-    {% for ps in podstrani %}
-    <div class="tabpanel {% if loop.first %}active{% endif %}" id="p{{ loop.index }}">
-      <h2>{{ ps.termin }} — kdo gre v dvorano</h2>
-      {% if ps.seznam|length == 0 %}
-        <div class="empty">V tem terminu ni anketirancev z izbiro Dvorana.</div>
-      {% else %}
-      <table class="rp">
-        <thead>
-          <tr><th>Ime in priimek</th><th style="width:190px">Sejem</th><th style="width:190px">Delavnica</th></tr>
-        </thead>
-        <tbody>
-          {% for it in ps.seznam %}
-          <tr class="{% if it.del != 'sejem' and it.del != 'delavnica' %}nedol{% endif %}">
-            <td class="ime">{{ it.ime }}
-              {% if it.del != 'sejem' and it.del != 'delavnica' %}<span class="badge">nedoločeno</span>{% endif %}
-            </td>
-            <td class="rad">
-              <label class="opt {% if it.del=='sejem' %}sejem-sel{% endif %}">
-                <input type="radio" name="del_{{ ps.group }}_{{ it.id }}" value="sejem"
-                       {% if it.del=='sejem' %}checked{% endif %} onchange="posodobiCounter(); oznaciVrstico(this)">
-                <span class="sejem">🎪 Sejem</span>
-              </label>
-            </td>
-            <td class="rad">
-              <label class="opt {% if it.del=='delavnica' %}delavnica-sel{% endif %}">
-                <input type="radio" name="del_{{ ps.group }}_{{ it.id }}" value="delavnica"
-                       {% if it.del=='delavnica' %}checked{% endif %} onchange="posodobiCounter(); oznaciVrstico(this)">
-                <span class="delavnica">🎨 Delavnica</span>
-              </label>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      {% endif %}
-    </div>
-    {% endfor %}
+  <div class="body">
+    <!-- KAPACITETA -->
+    <form class="kap" action="/razpored_kapaciteta" method="post">
+      <label>Koliko učencev je lahko na dejavnosti?</label>
+      <input type="number" name="n" min="0" value="{{ kapaciteta or 0 }}">
+      <button class="btn primary" type="submit">Shrani kapaciteto</button>
+      {% if kapaciteta %}<span class="hint">Kapaciteta: {{ kapaciteta }} — ko dosežena, se nedoločeni dodajo na Sejem.</span>{% endif %}
+    </form>
 
-    <div class="savebar">
-      <button class="btn primary" type="submit">💾 Shrani izbiro</button>
-      <span id="saved-msg" class="msg hidden">Shranjeno ✓</span>
+    <div class="tabs">
+      {% for ps in podstrani %}
+      <button type="button" class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}" data-leg-ss="{{ ps.legenda.ss }}" data-leg-dd="{{ ps.legenda.dd }}" data-leg-mesano="{{ ps.legenda.mesano }}" data-leg-siva="{{ ps.legenda.siva }}" data-leg-total="{{ ps.legenda.skupaj }}">{{ ps.termin }}</button>
+      {% endfor %}
     </div>
-  </form>
-</main>
 
-<!-- LEVO SPODAJ: sticky števci -->
-<div class="counter-panel" id="counter-panel">
-  <h4>Razpored — <span id="cnt-termin" class="term">{{ podstrani[0].termin }}</span></h4>
-  <div class="row"><span>Sejem</span><span class="num sejem" id="cnt-sejem">0</span></div>
-  <div class="row"><span>Delavnica</span><span class="num delavnica" id="cnt-delavnica">0</span></div>
-  <div class="row"><span>Nedoločeni</span><span class="num c-muted" id="cnt-nedol">0</span></div>
-  <hr>
-  <div class="row"><span><b>Skupaj</b></span><span class="num" id="cnt-total">0</span></div>
+    <form id="razpored-form" action="/razpored_shrani" method="post" onsubmit="event.preventDefault(); razporedShrani();">
+      {% for ps in podstrani %}
+      <div class="tabpanel {% if loop.first %}active{% endif %}" id="p{{ loop.index }}">
+        <h2>{{ ps.termin }} — kdo gre v dvorano</h2>
+        {% if ps.seznam|length == 0 %}
+          <div class="empty">V tem terminu ni anketirancev z izbiro Dvorana.</div>
+        {% else %}
+        <div class="hint-block hint-ok">
+          Sejem dosežen: <b>{{ ps.legenda.ss }}</b> (vsaj 2× na Sejem) · DD: <b>{{ ps.legenda.dd }}</b> · mešano: <b>{{ ps.legenda.mesano }}</b>
+          {% if kapaciteta >= 1 %}
+            <button class="btn" type="button" onclick="dopolniSejem()">➕ Dopolniti nedoločene v Sejem</button>
+          {% endif %}
+        </div>
+        <table class="rp">
+          <thead><tr><th>Ime in priimek</th><th style="width:190px">Sejem</th><th style="width:190px">Delavnica</th></tr></thead>
+          <tbody>
+            {% for it in ps.seznam %}
+            <tr class="{% if it.del != 'sejem' and it.del != 'delavnica' %}nedol{% endif %}">
+              <td class="ime">{{ it.ime }}
+                <span class="letters {{ {'rdeča':'ss','vijolična':'dd','zelena':'mesano','siva':'siva'}.get(it.barva,'siva') }}">{{ it.crke or '·' }}</span>
+              </td>
+              <td class="rad">
+                <label class="opt {% if it.del=='sejem' %}sejem-sel{% endif %}">
+                  <input type="radio" name="del_{{ ps.group }}_{{ it.id }}" value="sejem" {% if it.del=='sejem' %}checked{% endif %} onchange="posodobiCounter(); oznaciVrstico(this)">
+                  <span class="sejem">🎪 Sejem</span>
+                </label>
+              </td>
+              <td class="rad">
+                <label class="opt {% if it.del=='delavnica' %}delavnica-sel{% endif %}">
+                  <input type="radio" name="del_{{ ps.group }}_{{ it.id }}" value="delavnica" {% if it.del=='delavnica' %}checked{% endif %} onchange="posodobiCounter(); oznaciVrstico(this)">
+                  <span class="delavnica">🎨 Delavnica</span>
+                </label>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div class="savebar">
+        <button class="btn primary" type="submit">💾 Shrani izbiro</button>
+        <span id="saved-msg" class="msg hidden">Shranjeno ✓</span>
+      </div>
+    </form>
+  </div>
 </div>
 
 <script>
-  // zavihek
-  // termin za vsak tab (iz templateja)
-  var termini = [];
-  {% for ps in podstrani %} termini.push("{{ ps.termin }}"); {% endfor %}
-
+  // zavihek: osveži legendo glede na aktivni tab
   document.querySelectorAll('.tabs button.tab').forEach(function(btn){
     btn.addEventListener('click', function(){
       document.querySelectorAll('.tabs button.tab').forEach(b=>b.classList.remove('active'));
       document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(btn.dataset.tab).classList.add('active');
-      document.getElementById('cnt-termin').textContent = termini[parseInt(btn.dataset.tab.slice(1))-1];
-      posodobiCounter();
+      // legenda
+      document.getElementById('lg-ss').textContent = btn.dataset.legSs;
+      document.getElementById('lg-dd').textContent = btn.dataset.legDd;
+      document.getElementById('lg-mesano').textContent = btn.dataset.legMesano;
+      document.getElementById('lg-siva').textContent = btn.dataset.legSiva;
+      document.getElementById('lg-total').textContent = btn.dataset.legTotal;
     });
   });
 
-  // podatki za števec iz templateja (skupaj po vseh terminih)
-  var vse = [];
-  {% for ps in podstrani %}
-    {% for it in ps.seznam %}
-      vse.push({oid: {{ it.id }}, group: "{{ ps.group }}", del: "{{ it.del or '' }}"});
-    {% endfor %}
-  {% endfor %}
-
-  // ob kliku radio odstrani rumeno (.nedol) vrstice in badge, ce je izbran
   function oznaciVrstico(radio){
     var tr = radio.closest('tr');
-    if(tr){
-      tr.classList.remove('nedol');
-      var badge = tr.querySelector('.badge');
-      if(badge) badge.remove();
-    }
+    if(tr){ tr.classList.remove('nedol'); var badge = tr.querySelector('.letters'); }
+    // (črke se osvežijo ob reloadu po shranjevanju)
   }
 
-  function posodobiCounter(){
-    var sejem=0, delavnica=0, nedol=0;
-    // štej samo v TRENUTNO odprtem tabu (podstrani) + samo anketirance te strani
-    var aktivni = document.querySelector('#razpored-form .tabpanel.active');
-    if(!aktivni){ return; }
-    aktivni.querySelectorAll('input[type=radio]:checked').forEach(function(r){
-      var v=r.value; if(v==='sejem')sejem++; else if(v==='delavnica')delavnica++;
-    });
-    // vsak učenec ima 2 radio z istim name → eden je checked, drugi ne;
-    // število učencev = (število radio v aktivnem tabo)/2
-    var radi = aktivni.querySelectorAll('input[type=radio]').length;
-    var ucencev = radi / 2;
-    nedol = ucencev - sejem - delavnica;
-    document.getElementById('cnt-sejem').textContent = sejem;
-    document.getElementById('cnt-delavnica').textContent = delavnica;
-    document.getElementById('cnt-nedol').textContent = nedol;
-    document.getElementById('cnt-total').textContent = ucencev;
+  function dopolniSejem(){
+    fetch('/razpored_dopolni', {method:'POST'}).then(function(){ window.location.reload(); });
   }
-  posodobiCounter();
 
-  // shrani (fetch POST, brez reloada — ostaneš na istem zavihku)
+  var TERMINI = [];
+  {% for ps in podstrani %} TERMINI.push("{{ ps.termin }}"); {% endfor %}
+
+  // counter se osvežuje ob radio klikih (za trenutni tab)
+  function posodobiCounter(){ /* števec v dnu ni več glavni; legenda je update na reload */ }
+  document.addEventListener('click', function(e){
+    if(e.target && e.target.matches && e.target.matches('.tabs button.tab')){ }
+  });
+  // inicializiraj legendo prvega taba
+  (function(){
+    var first = document.querySelector('.tabs button.tab.active');
+    if(first){ first.click(); }
+  })();
+
   function razporedShrani(){
     var form = document.getElementById('razpored-form');
     var fd = new FormData(form);
@@ -197,9 +208,9 @@
         var m = document.getElementById('saved-msg');
         m.textContent = 'Shranjeno ✓ (' + data.sejem + ' sejem / ' + data.delavnica + ' delavnica)';
         m.classList.remove('hidden');
-        setTimeout(function(){ m.classList.add('hidden'); }, 2500);
+        setTimeout(function(){ window.location.reload(); }, 900);
       })
-      .catch(function(e){ alert('Napaka pri shranjevanju: ' + e); });
+      .catch(function(e){ alert('Napaka: ' + e); });
   }
 </script>
 </body>

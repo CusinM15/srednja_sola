@@ -15,6 +15,8 @@ from db import (
     TERMIN_MAP, VALUE_LABEL, GROUP_OPTIONS, GROUP_DVORANA, get_conn,
     init_db as _init_db, vsi_odgovori, poisci_odgovor, posodobi_odgovor,
     imena_za, set_del, izbrisi_vse, odgovori_za_dvorano,
+    odgovori_za_dvorano_full, legenda_po_terminu, kapaciteta, set_meta,
+    napolni_sejem_kapaciteta,
 )
 from importer import import_data, preberi_json, preberi_xlsx
 import pdf_gen
@@ -123,10 +125,11 @@ def razpored(request: Request):
     podstrani = []
     for tm in TERMIN_MAP:
         g = tm["group"]
-        rows = odgovori_za_dvorano(g)
-        podstrani.append({"group": g, "termin": tm["termin"], "seznam": rows})
+        rows = odgovori_za_dvorano_full(g)
+        leg = legenda_po_terminu(g)
+        podstrani.append({"group": g, "termin": tm["termin"], "seznam": rows, "legenda": leg})
     return templates.TemplateResponse(request, "razpored.html", {
-        "podstrani": podstrani, "TERMIN_MAP": TERMIN_MAP,
+        "podstrani": podstrani, "TERMIN_MAP": TERMIN_MAP, "kapaciteta": kapaciteta(),
     })
 
 
@@ -162,6 +165,20 @@ async def razpored_shrani(request: Request):
         n_skupaj += 1
     return JSONResponse({"ok": True, "shranjeno": n_skupaj,
                          "sejem": prijava["sejem"], "delavnica": prijava["delavnica"]})
+    return RedirectResponse("/razpored", status_code=303)
+
+
+@app.post("/razpored_kapaciteta")
+def razpored_kapaciteta(n: int = Form(0)):
+    """Shrani kapaciteto (koliko učencev je lahko na dejavnosti)."""
+    set_meta("kapaciteta", max(0, n))
+    return RedirectResponse("/razpored", status_code=303)
+
+
+@app.post("/razpored_dopolni")
+def razpored_dopolni():
+    """Kjer je Sejem dosegel kapaciteto, dodeli Sejem nedoločenim."""
+    napolni_sejem_kapaciteta()
     return RedirectResponse("/razpored", status_code=303)
 
 
