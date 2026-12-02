@@ -21,6 +21,11 @@
     <span>Pravilni (3 šole): <b>{{ ok }}</b></span>
     <span class="warn">{{ dev }} ✗</span>
   </div>
+  {% if total > 0 %}
+  <div style="max-width:960px; margin:6px auto 0; padding:0 12px;">
+    <a class="pdfbtn allpdf" href="/pdf/vsi_termini">📄 PDF vsi termini</a>
+  </div>
+  {% endif %}
 </header>
 
 <main>

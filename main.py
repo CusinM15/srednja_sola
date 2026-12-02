@@ -245,6 +245,14 @@ def pdf_ucenec(oid: int):
     return _pdf_response(buf, f"ucenec_{ime}.pdf")
 
 
+@app.get("/pdf/vsi_termini")
+def pdf_vsi_termini():
+    """PDF z vsemi termini — vsak termin izbira, Dvorana Sejem/Delavnica ločeni strani."""
+    import pdf_gen as pg
+    buf = pg.pdf_vsi_termini()
+    return _pdf_response(buf, "vsi_termini.pdf")
+
+
 @app.get("/pdf/termin")
 def pdf_termin(group: str, value: str, label: str = ""):
     if group not in GROUP_OPTIONS or value not in VALUE_LABEL:
