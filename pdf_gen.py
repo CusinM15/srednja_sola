@@ -20,7 +20,10 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
-from db import TERMIN_MAP, VALUE_LABEL, imena_za, poisci_odgovor
+from db import (
+    TERMIN_MAP, VALUE_LABEL, imena_za, poisci_odgovor,
+    GROUP_DVORANA, odgovori_za_dvorano,
+)
 
 # ---------------------------------------------------------------------------
 # UTF-8 font (TTF)
@@ -99,15 +102,47 @@ def pdf_termin(group, value, ime_izbira=None):
     tm = next((t for t in TERMIN_MAP if t["group"] == group), None)
     termin = tm["termin"] if tm else group
     label = ime_izbira or _vd_label(value)
+    is_dvorana = (value == GROUP_DVORANA.get(group))
 
     story = []
     story.append(Paragraph(f"Karierni sejem 2026 — {termin}", h2))
     story.append(Paragraph(f"Izbira: <b>{label}</b>", body))
-    imena = imena_za(group, value)
-    story.append(Paragraph(f"Število anketirancev: <b>{len(imena)}</b>", body))
-    story.append(Spacer(1, 6*mm))
-    for i, ime in enumerate(imena, 1):
-        story.append(Paragraph(f"{i}. {ime}", body))
+
+    if not is_dvorana:
+        # navadna izbira (šola) — en seznam imen
+        imena = imena_za(group, value)
+        story.append(Paragraph(f"Število anketirancev: <b>{len(imena)}</b>", body))
+        story.append(Spacer(1, 6*mm))
+        for i, ime in enumerate(imena, 1):
+            story.append(Paragraph(f"{i}. {ime}", body))
+    else:
+        # Dvorana → dve tabeli (Sejem / Delavnica) po razporedu iz /razpored
+        rows = odgovori_za_dvorano(group)   # rows: id, ime, del
+        sejem = [r["ime"] for r in rows if r["del"] == "sejem"]
+        delav = [r["ime"] for r in rows if r["del"] == "delavnica"]
+        nedol = [r["ime"] for r in rows if r["del"] not in ("sejem", "delavnica")]
+
+        def pod_tabela(naslov, color, sez):
+            story.append(Paragraph(f"{naslov} — <b>{len(sez)}</b>", body))
+            data = [["#", "Ime in priimek"]] + [[i, ime] for i, ime in enumerate(sez, 1)]
+            t = Table(data, colWidths=[12*mm, 160*mm])
+            t.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), color),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#bbb")),
+                ("FONTNAME", (0, 0), (-1, -1), FONT),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ]))
+            story.append(t)
+            story.append(Spacer(1, 5*mm))
+
+        pod_tabela("🎪 Sejem", colors.HexColor("#d9f2e2"), sejem)
+        pod_tabela("🎨 Delavnica", colors.HexColor("#fde3e0"), delav)
+
+        if nedol:
+            story.append(Paragraph(
+                f"⚠ <b>Nedoločeno ({len(nedol)})</b> — še niso razporejeni na /razpored: "
+                + ", ".join(nedol), small))
+
     doc.build(story)
     buf.seek(0)
     return buf
