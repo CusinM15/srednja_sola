@@ -124,11 +124,23 @@ def pdf_ucenec(odgovor, dodatni_podatki=None):
     story.append(Paragraph(f"<b>Učenec/a: {odgovor['ime']}</b>", body))
     story.append(Spacer(1, 4*mm))
 
+    # za termine, kjer je Dvorana in je že razporejeno, prikaži Sejem/Delavnica
+    delmap = {"t1":"del1","t2":"del2","t3":"del3","t4":"del4","t5":"del5"}
     data = [["Termin", "Izbira"]]
     for tm in TERMIN_MAP:
         g = tm["group"]
         val = odgovor[g]
-        data.append([tm["termin"], _vd_label(val)])
+        kat = VALUE_LABEL.get(val, ("?", "?"))[1] if val in VALUE_LABEL else "?"
+        if kat == "dvorana":
+            delv = odgovor[delmap[g]] if delmap[g] in odgovor.keys() else None
+            if delv == "sejem":
+                data.append([tm["termin"], "🎪 Sejem"])
+            elif delv == "delavnica":
+                data.append([tm["termin"], "🎨 Delavnica"])
+            else:
+                data.append([tm["termin"], "Dvorana (sejem / delavnica — ni določeno)"])
+        else:
+            data.append([tm["termin"], _vd_label(val)])
     t = Table(data, colWidths=[40*mm, 135*mm])
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eef")),

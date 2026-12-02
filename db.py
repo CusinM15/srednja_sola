@@ -79,6 +79,11 @@ def get_conn():
 def init_db():
     with get_conn() as c:
         c.executescript(SCHEMA.read_text(encoding="utf-8"))
+        # migracija: obstoječa baza še nima stolpcev del1..del5
+        cols = {r["name"] for r in c.execute("PRAGMA table_info(odgovori)")}
+        for d in ("del1", "del2", "del3", "del4", "del5"):
+            if d not in cols:
+                c.execute(f"ALTER TABLE odgovori ADD COLUMN {d} TEXT")
 
 
 def reset_db():
@@ -138,3 +143,30 @@ def imena_za(group, value):
         return [r["ime"] for r in c.execute(
             f"SELECT ime FROM odgovori WHERE {group}=? ORDER BY ime", (value,)
         )]
+
+
+def set_del(oid, group, value):
+    """Nastavi razpored (del1..del5) za oid. value: 'sejem'|'delavnica'|'' (briše)."""
+    col = {"t1":"del1","t2":"del2","t3":"del3","t4":"del4","t5":"del5"}.get(group)
+    if not col:
+        raise ValueError(group)
+    v = value if value in ("sejem","delavnica") else None
+    with get_conn() as c:
+        c.execute(f"UPDATE odgovori SET {col}=? WHERE id=?", (v, oid))
+
+
+def izbrisi_vse():
+    """Izbriše vse odgovore (vse uporabnike)."""
+    with get_conn() as c:
+        c.execute("DELETE FROM odgovori")
+
+
+def odgovori_za_dvorano(group):
+    """Vrne učence, ki so v terminu (group) izbrali Dvorana, z trenutnim razporedom."""
+    col_del = {"t1":"del1","t2":"del2","t3":"del3","t4":"del4","t5":"del5"}[group]
+    dv = GROUP_DVORANA.get(group)
+    with get_conn() as c:
+        return c.execute(
+            f"SELECT id, ime, {col_del} AS del FROM odgovori WHERE {group}=? ORDER BY ime",
+            (dv,)
+        ).fetchall()

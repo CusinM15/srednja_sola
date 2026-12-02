@@ -11,9 +11,9 @@ from pathlib import Path
 from urllib.parse import quote
 
 from db import (
-    TERMIN_MAP, VALUE_LABEL, GROUP_OPTIONS, get_conn,
+    TERMIN_MAP, VALUE_LABEL, GROUP_OPTIONS, GROUP_DVORANA, get_conn,
     init_db as _init_db, vsi_odgovori, poisci_odgovor, posodobi_odgovor,
-    imena_za,
+    imena_za, set_del, izbrisi_vse, odgovori_za_dvorano,
 )
 from importer import import_data, preberi_json
 import pdf_gen
@@ -112,6 +112,34 @@ def spremeni(
     # vrni se na stran, s katere je bilo urediti (next) — če ni dopustno, /ucenci
     if next not in ("/ucenci", "/deviacije"):
         next = "/ucenci"
+    return RedirectResponse(next, status_code=303)
+
+
+@app.get("/razpored")
+def razpored(request: Request):
+    """5 podstran: za vsak termin seznam anketirancev, ki so izbrali Dvorana,
+    z 2 stolpcema (sejem / delavnica) za razporejanje."""
+    podstrani = []
+    for tm in TERMIN_MAP:
+        g = tm["group"]
+        rows = odgovori_za_dvorano(g)
+        podstrani.append({"group": g, "termin": tm["termin"], "items": rows})
+    return templates.TemplateResponse(request, "razpored.html", {
+        "podstrani": podstrani, "TERMIN_MAP": TERMIN_MAP,
+    })
+
+
+@app.post("/spremeni_del")
+def spremeni_del(oid: int = Form(...), group: str = Form(...), value: str = Form(...)):
+    """Nastavi razpored (sejem/delavnica) za učenca v terminu."""
+    set_del(oid, group, value)
+    return RedirectResponse("/razpored", status_code=303)
+
+
+@app.post("/izbrisi")
+def izbrisi(next: str = Form("/ucenci")):
+    """Izbriše vse uporabnike (odgovore)."""
+    izbrisi_vse()
     return RedirectResponse(next, status_code=303)
 
 

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Razpored — Karierni sejem</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
+  .tabs button.tab {
+    padding:10px 16px; border:1px solid #ccd; border-radius:8px; background:#fff; cursor:pointer;
+    font-size:14px; font-weight:600; color:#444;
+  }
+  .tabs button.tab.active { background:#0b5ed7; color:#fff; border-color:#0b5ed7; }
+  .tabpanel { display:none; }
+  .tabpanel.active { display:block; }
+  table.rp { border-collapse:collapse; width:100%; background:#fff; border:1px solid #e3e6ef; border-radius:8px; }
+  table.rp th, table.rp td { border-bottom:1px solid #eef0f6; padding:8px 12px; text-align:left; font-size:14px; }
+  table.rp th { background:#f2f4fb; color:#555; }
+  table.rp td.rad { text-align:center; }
+  .sejem  { color:#0a7a34; font-weight:600; }
+  .delavnica { color:#c0392b; font-weight:600; }
+  .dot { cursor:pointer; font-size:16px; }
+  .empty { color:#8a8f9b; padding:14px; background:#fff; border:1px solid #eef0f6; border-radius:8px; }
+  .btn { padding:6px 12px; border-radius:7px; cursor:pointer; border:1px solid #0b5ed7; background:#eaf1ff; color:#0b5ed7; font-weight:600; }
+  .btn.danger { border-color:#c0392b; background:#fff; color:#c0392b; }
+  .btn.danger:hover { background:#c0392b; color:#fff; }
+  .delbar { margin-top:14px; display:flex; justify-content:flex-end; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Karierni sejem 2026 — Razpored sejem / delavnica</h1>
+  <nav>
+    <a href="/">Pregled po terminih</a>
+    <a href="/deviacije">Niso upoštevali</a>
+    <a href="/ucenci">Učenci</a>
+    <a class="active" href="/razpored">Razpored</a>
+  </nav>
+  <p class="stat muted">Za vsak termin razporedi anketirance, ki so izbrali <b>Dvorana (sejem / delavnica)</b>.</p>
+</header>
+
+<main>
+  <div class="tabs">
+    {% for ps in podstrani %}
+    <button class="tab {% if loop.first %}active{% endif %}" data-tab="p{{ loop.index }}">{{ ps.termin }}</button>
+    {% endfor %}
+  </div>
+
+  {% for ps in podstrani %}
+  <div class="tabpanel {% if loop.first %}active{% endif %}" id="p{{ loop.index }}">
+    <h2>{{ ps.termin }} — kdo gre v dvorano</h2>
+    {% if ps.items|length == 0 %}
+      <div class="empty">V tem terminu ni anketirancev z izbiro Dvorana.</div>
+    {% else %}
+    <table class="rp">
+      <thead>
+        <tr><th>Ime in priimek</th><th style="width:120px">Sejem</th><th style="width:120px">Delavnica</th></tr>
+      </thead>
+      <tbody>
+        {% for it in ps.items %}
+        <tr>
+          <td>{{ it.ime }}</td>
+          <td class="rad">
+            <form method="post" action="/spremeni_del">
+              <input type="hidden" name="oid" value="{{ it.id }}">
+              <input type="hidden" name="group" value="{{ ps.group }}">
+              <input type="hidden" name="value" value="sejem">
+              <span class="dot {{ 'sejem' if it.del=='sejem' else '' }}"
+                    onclick="this.parentNode.submit()">
+                {{ '●' if it.del=='sejem' else '○' }} Sejem
+              </span>
+            </form>
+          </td>
+          <td class="rad">
+            <form method="post" action="/spremeni_del">
+              <input type="hidden" name="oid" value="{{ it.id }}">
+              <input type="hidden" name="group" value="{{ ps.group }}">
+              <input type="hidden" name="value" value="delavnica">
+              <span class="dot {{ 'delavnica' if it.del=='delavnica' else '' }}"
+                    onclick="this.parentNode.submit()">
+                {{ '●' if it.del=='delavnica' else '○' }} Delavnica
+              </span>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="delbar">
+    <form method="post" action="/izbrisi" onsubmit="return confirm('Izbrisati vse uporabnike (odgovore)? Ta ukrep ni reverzibilen.');">
+      <input type="hidden" name="next" value="/ucenci">
+      <button class="btn danger" type="submit">🗑 Izbriši vse uporabnike</button>
+    </form>
+  </div>
+</main>
+
+<script>
+  document.querySelectorAll('.tabs button.tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.tabs button.tab').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

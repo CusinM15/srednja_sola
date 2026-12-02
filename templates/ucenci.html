@@ -30,6 +30,7 @@
     <a href="/">Pregled po terminih</a>
     <a href="/deviacije">Niso upoštevali</a>
     <a class="active" href="/ucenci">Učenci</a>
+    <a href="/razpored">Razpored</a>
   </nav>
   <p class="stat muted">{{ items|length }} anketirancev · spremeni izbiro in shrani · PDF za tiskanje per učenec</p>
 </header>
@@ -68,6 +69,12 @@
   {% else %}
     <p class="muted">Ni anketirancev — najprej uvozi podatke (izvoz 1KA) ali drži demo.</p>
   {% endfor %}
+<div style="margin-top:24px; display:flex; justify-content:flex-end;">
+  <form method="post" action="/izbrisi" onsubmit="return confirm('Izbrisati vse uporabnike (odgovore)? Ta ukrep ni reverzibilen.');">
+    <input type="hidden" name="next" value="/ucenci">
+    <button class="btn danger" type="submit" style="padding:8px 14px;border:1px solid #c0392b;background:#fff;color:#c0392b;border-radius:7px;cursor:pointer;font-weight:600;">🗑 Izbriši vse uporabnike</button>
+  </form>
+</div>
 </main>
 </body>
 </html>

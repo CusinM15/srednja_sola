@@ -10,6 +10,9 @@ Lokalni FastAPI app za pregled in analizo odgovorov 1KA ankete
 - **Niso upoštevali** (`/deviacije`) — anketiranci z več ali manj kot 3 predstavitvami.
 - **Učenci** (`/ucenci`) — vsi anketiranci; za vsakega spremeniš izbiro v kateremkoli
   terminu (shrani v bazo) in preneseš **PDF za tiskanje** per učenec.
+- **Razpored** (`/razpored`) — 5 podstrani (po terminih): za vsak termin seznam
+  anketirancev z izbiro Dvorana + 2 stolpca **(Sejem / Delavnica)** za razporeditev.
+  V PDF-ju učenca se pri teh terminih prikaže »Sejem« oz. »Delavnica«.
 
 ---
 
@@ -90,6 +93,9 @@ static/          JS/CSS (popup, stil)
 - `GET /pdf/ucenec/{id}` — PDF za tiskanje per učenec (iz SQLite)
 - `GET /pdf/termin?group=t1&value=14166362` — PDF z IMENI te izbire (iz SQLite)
 - `GET /api/imeni?group=t1&value=14166362` — imena te izbire (JSON)
+- `GET /razpored` — 5 podstrani sejem/delavnica po terminih
+- `POST /spremeni_del` — nastavi sejem/delavnica za učenca v terminu
+- `POST /izbrisi` — izbriše vse uporabnike (odgovore)
 - `POST /uvoz/seed` — razvojno: naloži demo podatke
 
 Vsi PDF-ji se gradijo **iz SQLite** (nič se ne ugiba) in se sinhronizirajo

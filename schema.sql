@@ -1,6 +1,5 @@
 -- Shema za lokalno bazo odgovorov Kariernega sejma
--- Idempotentna: kot je ni, ustvari; ENO ne da dela ob vsakem uvozu
--- (da se uvoz iz anket VEDNO doda, ne prepiše).
+-- Idempotentna: kot je ni, ustvari; ob uvozu se NIKOLI ne briše.
 -- Za čisto bazo: python -c "import db; db.reset_db()"
 
 CREATE TABLE IF NOT EXISTS odgovori (
@@ -14,6 +13,13 @@ CREATE TABLE IF NOT EXISTS odgovori (
     t5          TEXT,
     n_skol      INTEGER DEFAULT 0,    -- število izbranih šolskih predstavitev
     ok          INTEGER DEFAULT 0,    -- točno 3 predstavitve + 2 dvorani
+    -- Razpored za termine, kjer je učenec izbral Dvorana:
+    --  del1..del5 = 'sejem' | 'delavnica' | NULL (še nedoločeno)
+    del1        TEXT,
+    del2        TEXT,
+    del3        TEXT,
+    del4        TEXT,
+    del5        TEXT,
     uvozen_at   TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_odgovori_ime ON odgovori(ime);
