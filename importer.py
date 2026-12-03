@@ -132,6 +132,7 @@ def preberi_xlsx(path):
     header = None
     header_1based = 0   # (1-based) vrstica headerja
     all_rows = list(ws.iter_rows(values_only=True))
+    wb.close()  # read_only rb-workbook ne sme ostati odprt — na Windows bi zaklenil temp datoteko (os.unlink -> WinError 32)
     for i, row in enumerate(all_rows):
         joined = " ".join(str(c) for c in row if c is not None).lower()
         if any(x in joined for x in ["14.00", "14.35", "15.10", "14,00"]) or \
@@ -234,6 +235,7 @@ def pregledaj_xlsx(path, n=5):
         if i > n + 1:
             break
         print(f"[{i}] {row}")
+    wb.close()
 
 
 def main():

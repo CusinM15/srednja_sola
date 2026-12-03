@@ -218,7 +218,12 @@ async def uvoz_post(request: Request, datoteka: UploadFile = File(...)):
     except Exception as e:
         sp = ("napaka", f"Uvoz ni uspel: {e}")
     finally:
-        os.unlink(tmp.name)
+        try:
+            os.unlink(tmp.name)
+        except OSError:
+            # Windows: temp datoteko običajno pusti zaklenjeno kak reader; podatki so že uvoženi,
+            # zato ne ruši requesta — brisanje pusti na OS čistilcu.
+            pass
     return templates.TemplateResponse(request, "uvoz.html", {"sporocilo": sp})
 
 
