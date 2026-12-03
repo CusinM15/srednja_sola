@@ -8,7 +8,7 @@ __pycache__/
 srednja_sola.db
 
 # Uvozi (1KA izvozi) in generirani PDF-ji/kopije — nikoli na git
-*.xlsx
+#*.xlsx
 *.csv
 *.pdf
 *.xls
