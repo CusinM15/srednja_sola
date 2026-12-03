@@ -22,12 +22,12 @@ $ErrorActionPreference = "Stop"
 function Find-Repo {
     param([string]$Name, [string]$Given)
     if ($Given -and (Test-Path $Given)) { return (Resolve-Path $Given).Path }
-    $home = [Environment]::GetFolderPath("UserProfile")
+    $userHome = [Environment]::GetFolderPath("UserProfile")
     $cands = @(
-        (Join-Path $home "GitHub\$Name"),
-        (Join-Path $home "Documents\GitHub\$Name"),
-        (Join-Path $home "forgejo\$Name"),
-        (Join-Path $home "Desktop\$Name"),
+        (Join-Path $userHome "GitHub\$Name"),
+        (Join-Path $userHome "Documents\GitHub\$Name"),
+        (Join-Path $userHome "forgejo\$Name"),
+        (Join-Path $userHome "Desktop\$Name"),
         "C:\GitHub\$Name",
         "C:\Matej\GitHub\$Name",
         "D:\$Name"
@@ -35,7 +35,7 @@ function Find-Repo {
     $found = $null
     foreach ($c in $cands) { if (Test-Path $c) { $found = $c; break } }
     if (-not $found) {
-        $top = Get-ChildItem -Path $home -Directory -Recurse -Depth 2 -ErrorAction SilentlyContinue |
+        $top = Get-ChildItem -Path $userHome -Directory -Recurse -Depth 2 -ErrorAction SilentlyContinue |
                Where-Object { $_.Name -eq $Name } | Select-Object -First 1
         if ($top) { $found = $top.FullName }
     }
