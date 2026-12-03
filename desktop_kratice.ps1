@@ -26,6 +26,7 @@ function Find-Repo {
     $cands = @(
         (Join-Path $userHome "GitHub\$Name"),
         (Join-Path $userHome "Documents\GitHub\$Name"),
+        (Join-Path $userHome "forgejo\opensource\$Name"),
         (Join-Path $userHome "forgejo\$Name"),
         (Join-Path $userHome "Desktop\$Name"),
         "C:\GitHub\$Name",

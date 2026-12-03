@@ -72,7 +72,7 @@ neznan id -> 303, /deviacije vsebuje gumb.
 ## Zagon (Linux / macOS)
 
 ```bash
-cd ~/forgejo/drugo/srednja_sola
+cd ~/forgejo/opensource/srednja_sola
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python importer.py --seed        # demo podatki (preskoči za pravi uvoz)
