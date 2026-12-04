@@ -88,16 +88,6 @@ odpre brskalnik na `http://127.0.0.1:8500`. To narediš samo enkrat.
 > Če repo premakneš, izbriši ikono (in `srednja_sola_run.cmd` z namizja)
 > ter skripto zaženi znova.
 
----
-
-## ☕ Podpri projekt
-
-Če ti je aplikacija v pomoč, mi lahko kupiš kavo prek PayPalla:
-
-[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/ncp/payment/XC7LTYXAWUQMW)
-
----
-
 ## Uvoz podatkov iz 1KA (xlsx ali csv) na Windowsu
 
 1. V 1KA → **Podatki** → **Izvozi** → **Excel (.xlsx)** (ali CSV) → shrani datoteko.
@@ -182,3 +172,11 @@ s podatki, ko spremeniš izbiro.
 
 Podatki v SQLite (`srednja_sola.db`), uvozi (`*.xlsx`, `*.csv`) in generirani
 (`*.pdf`) so **izvzeti iz gita** (`.gitignore`) zaradi hranjenja osebnih podatkov.
+
+---
+
+## ☕ Podpri projekt
+
+Če ti je aplikacija v pomoč, mi lahko kupiš kavo prek PayPalla:
+
+[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/ncp/payment/XC7LTYXAWUQMW)
