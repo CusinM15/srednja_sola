@@ -20,27 +20,85 @@ Lokalni FastAPI app za pregled in analizo odgovorov 1KA ankete
 
 ---
 
-## ⚠️ Windows uporabnik (če si kloniral repo)
+## ⚠️ Namestitev na Windows (korak za korakom)
 
-Naredi **git pull**, **namesti odvisnosti** in **zaženi** z eno skripto:
+### 1) Namesti Git
+
+Git potrebuješ za prenos kode (`git clone`). Namesti ga z uradne strani:
+
+**https://git-scm.com/install/windows**
+
+Pusti privzete nastavitve (klikaj **Next** do konca). Po koncu odpri novo
+okno **PowerShell** in preveri, da je nameščen:
 
 ```powershell
-# 1) najprej pridobi najnovejšo kodo
-git pull origin main
+git --version
+```
 
-# 2) en klik za vse: venv + odvisnosti + zagon
+### 2) Namesti Python
+
+Namesti Python z https://www.python.org/downloads/ in med namestitvijo
+**obkljukaj "Add python.exe to PATH"**. Preveri:
+
+```powershell
+python --version
+```
+
+### 3) Kloniraj repo (git clone)
+
+V PowerShell:
+
+```powershell
+cd %USERPROFILE%\Documents
+git clone git@github.com:CusinM15/srednja_sola.git
+cd srednja_sola
+```
+
+> Če nimaš nastavljenega SSH-ja do GitHub-a, uporabi HTTPS namesto
+> `git@github.com:...` — GitHub te vpraša za uporabniško ime in
+> token (Personal Access Token), ne za geslo.
+
+### 4) Prvi zagon s start.ps1
+
+Skripta naredi VSE: `git pull` → `.venv` → `pip install` → požene app:
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
-Ali: **desni klik** na `start.ps1` → **Run with PowerShell**. Skripta sama:
-`git pull` → `.venv` → `pip install -r requirements.txt` → požene app.
+Ali: **desni klik** na `start.ps1` → **Run with PowerShell**. Po zagonu odpri:
 
-Po zagonu odpri: **http://127.0.0.1:8500/**
+**http://127.0.0.1:8500/**
 
 > Če PowerShell vrne napako o execution policy, zaženi enkrat:
 > `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
-### Uvoz podatkov iz 1KA (xlsx ali csv) na Windowsu
+### 5) Desktop ikona (opcijsko)
+
+Da app zaženeš od zdaj naprej z enega klika z namizja, zaženi:
+
+```powershell
+cd C:\Pot\do\srednja_sola        # v mapo, kamor si kloniral
+powershell -ExecutionPolicy Bypass -File .\desktop_kratice.ps1
+```
+
+Skripta na namizju ustvari ikono **`srednja_sola`**. Dvoklik jo zažene in
+odpre brskalnik na `http://127.0.0.1:8500`. To narediš samo enkrat.
+
+> Če repo premakneš, izbriši ikono (in `srednja_sola_run.cmd` z namizja)
+> ter skripto zaženi znova.
+
+---
+
+## ☕ Podpri projekt
+
+Če ti je aplikacija v pomoč, mi lahko kupiš kavo prek PayPalla:
+
+[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/ncp/payment/XC7LTYXAWUQMW)
+
+---
+
+## Uvoz podatkov iz 1KA (xlsx ali csv) na Windowsu
 
 1. V 1KA → **Podatki** → **Izvozi** → **Excel (.xlsx)** (ali CSV) → shrani datoteko.
 2. Uvoz z eno skripto:
